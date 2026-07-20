@@ -1,0 +1,2474 @@
+﻿global using System;
+global using String = NStar.Core.String;
+using NStar.Core;
+using NStar.Mpir;
+using NStar.RemoveDoubles;
+using System.Globalization;
+using static Unvariable.NStar.BuiltInMemberCollections;
+using static Unvariable.NStar.NStarType;
+using static Unvariable.NStar.SemanticTree;
+using static System.Math;
+using E = System.Linq.Enumerable;
+
+namespace Unvariable.NStar.Tests;
+
+[TestClass]
+public class UnvariableTests
+{
+	private const string A10 = "AAAAAAAAAA";
+	private const string A100 = A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10;
+	private const string A1000 = A100 + A100 + A100 + A100 + A100 + A100 + A100 + A100 + A100 + A100;
+	private const string A10000 = A1000 + A1000 + A1000 + A1000 + A1000 + A1000 + A1000 + A1000 + A1000 + A1000;
+	private const string A100000 = A10000 + A10000 + A10000 + A10000 + A10000 + A10000 + A10000 + A10000 + A10000 + A10000;
+	private const string A1000000 = "\"" + A100000 + A100000 + A100000 + A100000 + A100000 + A100000 + A100000 + A100000 + A100000 + A100000 + "\"";
+	private const string NL16 = "\n;\n;\n;\n;\n;\n;\n;\n;\n;\n;\n;\n;\n;\n;\n;\n;";
+	private const string NL128 = NL16 + NL16 + NL16 + NL16 + NL16 + NL16 + NL16 + NL16;
+
+	[TestMethod]
+	[DataRow("""
+		return ("7" * "2", "7" * 2, 7 * "2", "7" / "2", "7" / 2, 7 / "2", "7" % "2", "7" % 2, 7 % "2", "7" - "2", "7" - 2, 7 - "2")
+
+		""", """(null, "77", "2222222", null, null, null, null, null, null, null, null, null)""", @"Error 4008 in line 1 at position 12: the string cannot be multiplied by the string
+Error 4009 in line 1 at position 41: the strings cannot be divided or give the remainder (%)
+Error 4009 in line 1 at position 52: the strings cannot be divided or give the remainder (%)
+Error 4009 in line 1 at position 59: the strings cannot be divided or give the remainder (%)
+Error 4009 in line 1 at position 70: the strings cannot be divided or give the remainder (%)
+Error 4009 in line 1 at position 81: the strings cannot be divided or give the remainder (%)
+Error 4009 in line 1 at position 88: the strings cannot be divided or give the remainder (%)
+Error 4007 in line 1 at position 99: the strings cannot be subtracted
+Error 4007 in line 1 at position 110: the strings cannot be subtracted
+Error 4007 in line 1 at position 117: the strings cannot be subtracted
+")]
+	[DataRow("""
+		var a = 7
+		var b = 2
+		var aq = "7"
+		var bq = "2"
+		return (aq * bq, aq * b, a * bq, aq / bq, aq / b, a / bq, aq % bq, aq % b, a % bq, aq - bq, aq - b, a - bq)
+
+		""", """(null, "77", "2222222", null, null, 0, null, null, 0, null, null, null)""", @"Error 4008 in line 5 at position 11: the string cannot be multiplied by the string
+Error 4009 in line 5 at position 36: the strings cannot be divided or give the remainder (%)
+Error 4009 in line 5 at position 45: the strings cannot be divided or give the remainder (%)
+Error 4009 in line 5 at position 52: the strings cannot be divided or give the remainder (%)
+Error 4009 in line 5 at position 61: the strings cannot be divided or give the remainder (%)
+Error 4009 in line 5 at position 70: the strings cannot be divided or give the remainder (%)
+Error 4009 in line 5 at position 77: the strings cannot be divided or give the remainder (%)
+Error 4007 in line 5 at position 86: the strings cannot be subtracted
+Error 4007 in line 5 at position 95: the strings cannot be subtracted
+Error 4007 in line 5 at position 102: the strings cannot be subtracted
+")]
+	[DataRow("""
+		return (("A", 77777, 3.14159) + 5, ("A", 77777, 3.14159) - 5, ("A", 77777, 3.14159) * 5, ("A", 77777, 3.14159) / 5, ("A", 77777, 3.14159) % 5)
+
+		""", """(null, null, null, null, null)""", @"Warning 800F in line 1 at position 0: too long line (128 characters are supported, actually 142)
+Error 4006 in line 1 at position 30: cannot apply the operator ""+"" to the types ""(string, int, real)"" and ""byte""
+Error 4006 in line 1 at position 57: cannot apply the operator ""-"" to the types ""(string, int, real)"" and ""byte""
+Error 4006 in line 1 at position 84: cannot apply the operator ""*"" to the types ""(string, int, real)"" and ""byte""
+Error 4006 in line 1 at position 111: cannot apply the operator ""/"" to the types ""(string, int, real)"" and ""byte""
+Error 4006 in line 1 at position 138: cannot apply the operator ""%"" to the types ""(string, int, real)"" and ""byte""
+")]
+	[DataRow("""
+		return (5 + ("A", 77777, 3.14159), 5 - ("A", 77777, 3.14159), 5 * ("A", 77777, 3.14159), 5 / ("A", 77777, 3.14159), 5 % ("A", 77777, 3.14159))
+
+		""", """(null, null, null, 0, 0)""", """
+			Warning 800F in line 1 at position 0: too long line (128 characters are supported, actually 142)
+			Error 4006 in line 1 at position 10: cannot apply the operator "+" to the types "byte" and "(string, int, real)"
+			Error 4006 in line 1 at position 37: cannot apply the operator "-" to the types "byte" and "(string, int, real)"
+			Error 4006 in line 1 at position 64: cannot apply the operator "*" to the types "byte" and "(string, int, real)"
+			Error 4006 in line 1 at position 91: cannot apply the operator "/" to the types "byte" and "(string, int, real)"
+			Error 4006 in line 1 at position 118: cannot apply the operator "%" to the types "byte" and "(string, int, real)"
+			
+			""")]
+	[DataRow("""
+		return (5 + null, 5 - null, 5 * null, 5 / null, 5 % null, null + 5, null - 5, null * 5, null / 5, null % 5)
+
+		""", """(5, 5, 0, 0, 0, 5, -5, 0, 0, 0)""", @"Error 4006 in line 1 at position 40: cannot apply the operator ""/"" to the types ""byte"" and ""null""
+Error 4006 in line 1 at position 50: cannot apply the operator ""%"" to the types ""byte"" and ""null""
+")]
+	[DataRow("""
+		var a = ("A", 77777, 3.14159)
+		var b = 5
+		return (a + b, a - b, a * b, a / b, a % b, b + a, b - a, b * a, b / a, b % a)
+
+		""", """(null, null, null, null, null, null, null, null, 0, 0)""", @"Error 4006 in line 3 at position 10: cannot apply the operator ""+"" to the types ""(string, int, real)"" and ""byte""
+Error 4006 in line 3 at position 17: cannot apply the operator ""-"" to the types ""(string, int, real)"" and ""byte""
+Error 4006 in line 3 at position 24: cannot apply the operator ""*"" to the types ""(string, int, real)"" and ""byte""
+Error 4006 in line 3 at position 31: cannot apply the operator ""/"" to the types ""(string, int, real)"" and ""byte""
+Error 4006 in line 3 at position 38: cannot apply the operator ""%"" to the types ""(string, int, real)"" and ""byte""
+Error 4006 in line 3 at position 45: cannot apply the operator ""+"" to the types ""byte"" and ""(string, int, real)""
+Error 4006 in line 3 at position 52: cannot apply the operator ""-"" to the types ""byte"" and ""(string, int, real)""
+Error 4006 in line 3 at position 59: cannot apply the operator ""*"" to the types ""byte"" and ""(string, int, real)""
+Error 4006 in line 3 at position 66: cannot apply the operator ""/"" to the types ""byte"" and ""(string, int, real)""
+Error 4006 in line 3 at position 73: cannot apply the operator ""%"" to the types ""byte"" and ""(string, int, real)""
+")]
+	[DataRow("""return (sin "Infty", tan "Uncty", asin "2.71828", acos "-42", ln "-5", 1000000000000!, Infty!, 2.5!)""",
+NullString, @"Error 4002 in line 1 at position 8: cannot apply this operator to this constant
+Error 4002 in line 1 at position 21: cannot apply this operator to this constant
+Error 4002 in line 1 at position 34: cannot apply this operator to this constant
+Error 4002 in line 1 at position 50: cannot apply this operator to this constant
+Error 4002 in line 1 at position 62: cannot apply this operator to this constant
+Error 4003 in line 1 at position 84: cannot compute factorial of this constant
+Error 4003 in line 1 at position 92: cannot compute factorial of this constant
+Error 4003 in line 1 at position 98: cannot compute factorial of this constant
+")]
+	[DataRow("""
+		var a = 5
+		var b = null
+		return (a + b, a - b, a * b, a / b, a % b, b + a, b - a, b * a, b / a, b % a)
+
+		""", """(5, 5, 0, 0, 0, 5, -5, 0, 0, 0)""", @"Error 4006 in line 3 at position 31: cannot apply the operator ""/"" to the types ""byte"" and ""null""
+Error 4006 in line 3 at position 38: cannot apply the operator ""%"" to the types ""byte"" and ""null""
+")]
+	[DataRow(@"return (IntToReal(5), IntToReal(77777), IntToReal(777777777777))
+", @"(5, 77777, 777777777777)", "Ошибок нет")]
+	[DataRow(@"var a = 5
+var b = 3
+return (a / b, IntToReal(a) / b)
+", @"(1, 1.6666666666666667)", "Ошибок нет")]
+	[DataRow(@"var x = 5
+var y = 3
+var a = x > y
+var b = x < y + 2
+var c = x > y && x < y + 2
+var d = x > y || x < y + 2
+return (a, b, c, d)
+", @"(true, false, false, true)", "Ошибок нет")]
+	[DataRow(@"var a = 1_0_0_00000_0_00_0
+return a
+", "100000000000", "Ошибок нет")]
+	[DataRow(@"var a = 0x1_0_0_00000_0_00_0
+return a
+", "17592186044416", "Ошибок нет")]
+	[DataRow(@"var a = 0X1_0_0_00000_0_00_0
+return a
+", "17592186044416", "Ошибок нет")]
+	[DataRow(@"var a = 0b1_0_0_00000_0_00_0
+return a
+", "2048", "Ошибок нет")]
+	[DataRow(@"var a = 0B1_0_0_00000_0_00_0
+return a
+", "2048", "Ошибок нет")]
+	[DataRow(@"var a = 12_34_56_78_90
+return a
+", "1234567890", "Ошибок нет")]
+	[DataRow(@"var a = 12_34_56_78_9A
+return a
+", NullString, @"Error 2008 in line 1 at position 21: expected: end of the line
+Error 2007 in line 1 at position 21: unrecognized construction
+Error 4001 in line 2 at position 7: the identifier ""a"" is not defined in this location
+")]
+	[DataRow(@"var a = 12_34_56_78_9a
+return a
+", NullString, @"Error 2008 in line 1 at position 21: expected: end of the line
+Error 2007 in line 1 at position 21: unrecognized construction
+Error 4001 in line 2 at position 7: the identifier ""a"" is not defined in this location
+")]
+	[DataRow(@"var a = 0x12_34_56_78_9A
+return a
+", "78187493530", "Ошибок нет")]
+	[DataRow(@"var a = 0X12_34_56_78_9a
+return a
+", "78187493530", "Ошибок нет")]
+	[DataRow(@"var a = 0x12_34_56_78_9a_bc_de_f0_12_34_56_78_9a_bc_de_f0_
+return a
+", "24197857203266734864793317670504947440", "Ошибок нет")]
+	[DataRow(@"var a = 0x_12_34_56_78_9a_bc_de_f0_12_34_56_78_9a_bc_de_f0
+return a
+", "24197857203266734864793317670504947440", "Ошибок нет")]
+	[DataRow(@"var a = 0x12_34_56_78_9G
+return a
+", NullString, @"Error 2008 in line 1 at position 23: expected: end of the line
+Error 2007 in line 1 at position 23: unrecognized construction
+Error 4001 in line 2 at position 7: the identifier ""a"" is not defined in this location
+")]
+	[DataRow(@"var a = 0x12_34_56_78_9w
+return a
+", NullString, @"Error 2008 in line 1 at position 23: expected: end of the line
+Error 2007 in line 1 at position 23: unrecognized construction
+Error 4001 in line 2 at position 7: the identifier ""a"" is not defined in this location
+")]
+	[DataRow(@"var a = 0b1030
+return a
+", NullString, @"Error 2008 in line 1 at position 12: expected: end of the line
+Error 2007 in line 1 at position 12: unrecognized construction
+Error 4001 in line 2 at position 7: the identifier ""a"" is not defined in this location
+")]
+	[DataRow(@"return Max(3)
+", "3", "Ошибок нет")]
+	[DataRow(@"return Max(3, 1)
+", "3", "Ошибок нет")]
+	[DataRow(@"return Max(3, 1, 4)
+", "4", "Ошибок нет")]
+	[DataRow(@"return Max(3, 1, 4, 2)
+", "4", "Ошибок нет")]
+	[DataRow(@"return Mean(3)
+", "3", "Ошибок нет")]
+	[DataRow(@"return Mean(3, 1)
+", "2", "Ошибок нет")]
+	[DataRow(@"return Mean(3, 1, 3.5)
+", "2.5", "Ошибок нет")]
+	[DataRow(@"return Mean(3, 1, 4, 2)
+", "2.5", "Ошибок нет")]
+	[DataRow(@"return Min(2)
+", "2", "Ошибок нет")]
+	[DataRow(@"return Min(2, 4)
+", "2", "Ошибок нет")]
+	[DataRow(@"return Min(2, 4, 1)
+", "1", "Ошибок нет")]
+	[DataRow(@"return Min(2, 4, 1, 3)
+", "1", "Ошибок нет")]
+	[DataRow(@"var a = 1 ?> 2 : 3 ?> 2 : 1
+return a
+", "3", "Ошибок нет")]
+	[DataRow(@"return ""A"" ?= ""B"" : ""C""
+", "\"C\"", "Ошибок нет")]
+	[DataRow(@"var a = ""A"" ?= ""B"" : ""C""
+return a
+", "\"C\"", "Ошибок нет")]
+	[DataRow(@"return ""A"" ?!= ""B"" : ""C""
+", "\"A\"", "Ошибок нет")]
+	[DataRow(@"var a = ""A"" ?!= ""B"" : ""C""
+return a
+", "\"A\"", "Ошибок нет")]
+	[DataRow(@"return ""A"" ?> ""B"" : ""C""
+", NullString, @"Error 4006 in line 1 at position 11: cannot apply the operator ""?>"" to the types ""string"" and ""string""
+")]
+	[DataRow(@"var a = ""A"" ?> ""B"" : ""C""
+return a
+", NullString, @"Error 4006 in line 1 at position 12: cannot apply the operator ""?>"" to the types ""string"" and ""string""
+")]
+	[DataRow(@"return 3 ?> 2 : ""A""
+", "3", "Ошибок нет")]
+	[DataRow(@"var a = 3 ?> 2 : ""A""
+return a
+", NullString, @"Error 4015 in line 1 at position 15: there is no implicit conversion between the types ""byte"" and ""string""
+")]
+	[DataRow(@"real Function F(real x, real y)
+{
+	return x * x + x * y + y * y
+}
+real Function Max2(real x, real y)
+{
+	return Max(x, y)
+}
+System.Func[real, real, real] f
+f = F
+real a = f(3.14159, 2.71828)
+f = Max2
+real b = f(3.14159, 2.71828)
+return (a, b)
+", @"(25.798355151699997, 3.14159)", "Ошибок нет")]
+	[DataRow(@"null Function F()
+{
+}
+int Function F()
+{
+	return 5
+}
+return F()
+", NullString, @"Error 2032 in line 4 at position 0: the function ""F"" with these parameter types is already defined in this region
+")]
+	[DataRow(@"null Function F(int x)
+{
+}
+int Function F(int x)
+{
+	return x * x
+}
+return F(5)
+", NullString, @"Error 2032 in line 4 at position 0: the function ""F"" with these parameter types is already defined in this region
+")]
+	[DataRow(@"null Function F()
+{
+}
+int Function F(int x)
+{
+	return x * x
+}
+F()
+return F(5)
+", "25", "Ошибок нет")]
+	[DataRow(@"{
+	F()
+	null Function F()
+	{
+	}
+}
+int Function F(int x)
+{
+	return x * x
+}
+return F(5)
+", "25", "Ошибок нет")]
+	[DataRow(@"null Function F(int x)
+{
+}
+int Function F(int x)
+{
+	return x * x
+}
+F(5)
+return F(5)
+", NullString, @"Error 2032 in line 4 at position 0: the function ""F"" with these parameter types is already defined in this region
+")]
+	[DataRow(@"{
+	F(5)
+	null Function F(int x)
+	{
+	}
+}
+int Function F(int x)
+{
+	return x * x
+}
+return F(5)
+", "25", "Ошибок нет")]
+	[DataRow(@"null Function F()
+{
+	return null
+}
+int Function F()
+{
+	return 5
+}
+return F()
+", NullString, @"Error 2032 in line 5 at position 0: the function ""F"" with these parameter types is already defined in this region
+")]
+	[DataRow(@"null Function F(int x)
+{
+	return null
+}
+int Function F(int x)
+{
+	return x * x
+}
+return F(5)
+", NullString, @"Error 2032 in line 5 at position 0: the function ""F"" with these parameter types is already defined in this region
+")]
+	[DataRow(@"null Function F()
+{
+	return null
+}
+int Function F(int x)
+{
+	return x * x
+}
+F()
+return F(5)
+", "25", "Ошибок нет")]
+	[DataRow(@"{
+	F()
+	null Function F()
+	{
+		return null
+	}
+}
+int Function F(int x)
+{
+	return x * x
+}
+return F(5)
+", "25", "Ошибок нет")]
+	[DataRow(@"int int int int int = 5
+", NullString, @"Error 2008 in line 1 at position 8: expected: end of the line
+Error 2007 in line 1 at position 8: unrecognized construction
+")]
+	[DataRow(@"var var var var var = 5
+", NullString, @"Error 2008 in line 1 at position 8: expected: end of the line
+Error 2007 in line 1 at position 8: unrecognized construction
+")]
+	[DataRow(@"int a = 3.14159
+byte b = 77777
+real c = ""2.71828""
+return (a, b, c)
+", NullString, @"Error 4027 in line 1 at position 6: the conversion from the type ""real"" to the type ""int"" is possible only in the function return, not in the direct assignment and not in the call
+Error 4027 in line 2 at position 7: the conversion from the type ""int"" to the type ""byte"" is possible only in the function return, not in the direct assignment and not in the call
+Error 4014 in line 3 at position 7: cannot convert from the type ""string"" to the type ""real""
+Error 4001 in line 4 at position 8: the identifier ""a"" is not defined in this location
+Error 4001 in line 4 at position 11: the identifier ""b"" is not defined in this location
+Error 4001 in line 4 at position 14: the identifier ""c"" is not defined in this location
+")]
+	[DataRow(@"int a = 0
+byte b = 0
+real c = 0
+a = 3.14159
+b = 77777
+c = ""2.71828""
+return (a, b, c)
+", @"(0, 0, 0)", @"Error 4027 in line 4 at position 2: the conversion from the type ""real"" to the type ""int"" is possible only in the function return, not in the direct assignment and not in the call
+Error 4027 in line 5 at position 2: the conversion from the type ""int"" to the type ""byte"" is possible only in the function return, not in the direct assignment and not in the call
+Error 4014 in line 6 at position 2: cannot convert from the type ""string"" to the type ""real""
+")]
+	[DataRow(@"bool bool=bool
+", "null", @"Error 4012 in line 1 at position 10: one cannot use the local variable ""bool"" before it is declared or inside such declaration in line 1 at position 0
+")]
+	[DataRow(@"bool Function One()
+{
+	int Function Two()
+	{
+		return -1
+	}
+	return Two()
+}
+return One()
+", False, @"Warning 800A in line 7 at position 8: the type of the returning value ""int"" and the function return type ""bool"" are badly compatible, you may lost data
+")]
+	[DataRow(@"System.Func[int] Function F()
+{
+	int Function F2()
+	{
+		return 100
+	}
+	return F2
+}
+return F()()
+", "100", "Ошибок нет")]
+	[DataRow(@"return /""Hello, world!""ssssssssssssssss\
+", NullString, @"Wreck 9004 in line 2 at position 0: unexpected end of code reached; expected: 1 pairs ""double quote - reverse slash"" (starting with quote)
+")]
+	[DataRow(@"return /""Hello, world!/""\
+", "\"Hello, world!/\"", "Ошибок нет")]
+	[DataRow(@"return /""Hell@""/""o, world!""\
+", @"/""Hell@""/""o, world!""\", "Ошибок нет")]
+	[DataRow(@"return /""Hell@""/{""o, world!""\
+", @"/""Hell@""/{""o, world!""\", "Ошибок нет")]
+	[DataRow(@"return /""Hell@""\""""\""o, world!""\
+", @"/""Hell@""\""""\""o, world!""\", "Ошибок нет")]
+	[DataRow(@"return 'Hello, world!'
+", NullString, @"Wreck 9001 in line 1 at position 9: there must be a single character or a single escape-sequence in the single quotes
+")]
+	[DataRow(@"return 'H
+
+", NullString, @"Wreck 9001 in line 1 at position 9: there must be a single character or a single escape-sequence in the single quotes
+")]
+	[DataRow(@"return '", NullString, @"Wreck 9000 in line 1 at position 8: unexpected end of code reached; expected: single quote
+Wreck 9000 in line 1 at position 8: unexpected end of code reached; expected: single quote
+")]
+	[DataRow(@"var x = 5
+return 5 pow x += 3
+", NullString, @"Error 201D in line 2 at position 15: only the variables can be assigned
+")]
+	[DataRow(@"return 
+", NullString, @"Warning 8002 in line 1 at position 7: the syntax ""return;"" is deprecated; consider using ""return null;"" instead
+")]
+	[DataRow(@"var a = false
+var b = 5
+return a + b
+", "5", "Ошибок нет")]
+	[DataRow(@"var a = false
+var b = 5
+return a * b
+", "null", @"Error 4006 in line 3 at position 9: cannot apply the operator ""*"" to the types ""bool"" and ""byte""
+")]
+	[DataRow(@"int Function F(real n)
+{
+	return Truncate(n * n)
+}
+return Fill(F(3.14159) >= 10, 100)
+", "(false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false)", "Ошибок нет")]
+	[DataRow(@"using System
+Func[int, int, int] sum = (x, y) => x + y
+int result = sum(5, 3)
+return result
+", "8", "Ошибок нет")]
+	[DataRow(@"using System
+int multiplier = 2
+Func[int, int] multiply = x => x * multiplier
+int result = multiply(5)
+return result
+", "10", "Ошибок нет")]
+	[DataRow(@"using System
+Func[real, int] f = x => x * x
+var a = f(5)
+f = x => 1r / x
+var b = f(5)
+return (a, b)
+", "(25, 0.2)", "Ошибок нет")]
+	[DataRow(@"using System
+Func[int, int] invalidFunc = x => { x + 1 }
+", NullString, @"Error 402A in line 2 at position 36: this function or lambda must return the value on all execution paths
+")]
+	[DataRow(@"using System
+string s = null
+Func[null, int] wrongParams = (x, y) => s = x
+return s
+", NullString, @"Error 4042 in line 3 at position 31: incorrect list of the parameters of the lambda expression
+")]
+	[DataRow(@"using System
+Func[string, int] typeMismatch = x => x + 1
+return typeMismatch(5)
+", NullString, @"Error 4014 in line 2 at position 38: cannot convert from the type ""int"" to the type ""string"" - use an addition of zero-length string for this
+")]
+	[DataRow(@"using System
+Func[string, string] typeMismatch = x => x + 1
+return typeMismatch()
+", NullString, @"Error 4045 in line 3 at position 19: this lambda must have 1 parameters
+")]
+	[DataRow(@"using System
+Func[string, string] typeMismatch = x => x + 1
+return typeMismatch(5, 8, 12)
+", NullString, @"Error 4045 in line 3 at position 19: this lambda must have 1 parameters
+")]
+	[DataRow(@"using System
+Func[string, string] typeMismatch = x => x + 1
+return typeMismatch(5)
+", NullString, @"Error 4014 in line 3 at position 20: cannot convert from the type ""byte"" to the type ""string"" - use an addition of zero-length string for this
+")]
+	[DataRow(@"int a = 5
+a = new(8)
+return a
+", "0", @"Error 4017 in line 2 at position 4: the type ""int"" cannot be created via the constructor
+Error 4000 in line 2 at position 7: internal compiler error
+")]
+	[DataRow(@"const int a = 5
+const real b = 3.14159
+const string c = ""A""
+const bool d = true
+return (a, b, c, d)
+", "(5, 3.14159, \"A\", true)", "Ошибок нет")]
+	[DataRow(@"const int a
+const real b = 3.14159
+const string c = ""A""
+const bool d = true
+return (a, b, c, d)
+", "(null, 3.14159, \"A\", true)", @"Error 203D in line 1 at position 11: the constant must have a value
+Error 4001 in line 5 at position 8: the identifier ""a"" is not defined in this location
+")]
+	[DataRow(@"const int a = 5
+const real b = 3.14159
+const string c = ""A""
+return (a = 8, b *= 2, c)
+", "(null, null, \"A\")", @"Error 4052 in line 4 at position 10: cannot assign a value to the constant
+Error 4052 in line 4 at position 17: cannot assign a value to the constant
+")]
+	[DataRow(@"const string A100 = A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10
+string A10 = ""AAAAAAAAAA""
+return A100
+", NullString, @"Error 4012 in line 1 at position 20: one cannot use the local variable ""A10"" before it is declared or inside such declaration in line 2 at position 0
+Error 4012 in line 1 at position 26: one cannot use the local variable ""A10"" before it is declared or inside such declaration in line 2 at position 0
+Error 4012 in line 1 at position 32: one cannot use the local variable ""A10"" before it is declared or inside such declaration in line 2 at position 0
+Error 4012 in line 1 at position 38: one cannot use the local variable ""A10"" before it is declared or inside such declaration in line 2 at position 0
+")]
+	[DataRow(@"string A10 = ""AAAAAAAAAA""
+const string A100 = A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10
+return A100
+", NullString, @"Error 4050 in line 2 at position 20: this expression must be constant but it isn't
+Error 4050 in line 2 at position 26: this expression must be constant but it isn't
+Error 4050 in line 2 at position 32: this expression must be constant but it isn't
+Error 4050 in line 2 at position 38: this expression must be constant but it isn't
+Error 4050 in line 2 at position 44: this expression must be constant but it isn't
+Error 4050 in line 2 at position 50: this expression must be constant but it isn't
+Error 4050 in line 2 at position 56: this expression must be constant but it isn't
+Error 4050 in line 2 at position 62: this expression must be constant but it isn't
+Error 4050 in line 2 at position 68: this expression must be constant but it isn't
+Error 4050 in line 2 at position 74: this expression must be constant but it isn't
+")]
+	[DataRow(@"const string A10 = A100 + A100 + A100 + A100 + A100 + A100 + A100 + A100 + A100 + A100
+const string A100 = A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10
+return A10
+", NullString, @"Error 4055 in line 1 at position 19: too deep constant definition tree
+Error 4055 in line 1 at position 26: too deep constant definition tree
+Error 4055 in line 1 at position 33: too deep constant definition tree
+Error 4055 in line 1 at position 40: too deep constant definition tree
+")]
+	[DataRow(@"return 5 switch
+{
+	0 => 0,
+	1 => 2,
+	2 => 4,
+	3 => 6,
+	4 => 8,
+	5 => 10,
+	6 => 12,
+	7 => 14,
+	_ => 16,
+}
+", "10", "Ошибок нет")]
+	[DataRow(@"return 5 switch
+{
+	0 => 0,
+	1 => 2,
+	2 => 4,
+	3 => 6,
+	_ => 16,
+}
+", "16", "Ошибок нет")]
+	[DataRow(@"return 5 switch
+{
+	0 => 0,
+	1 => 2,
+	2 => 4,
+	3 => 6,
+	4 => 8,
+	5 => 10,
+	6 => 12,
+	7 => 14,
+	_ => 16
+}
+", NullString, @"Error 2008 in line 12 at position 0: expected: comma; no final comma is allowed only if the switch expression is single-line
+")]
+	[DataRow(@"return 5 switch
+{
+	0 => 0,
+	1 => 2,
+	2 => 4,
+	3 => 6,
+	_ => 16
+}
+", NullString, @"Error 2008 in line 8 at position 0: expected: comma; no final comma is allowed only if the switch expression is single-line
+")]
+	[DataRow(@"return 5 switch
+{
+	0 0,
+	1 => 2,
+	2 => 4,
+	3 => 6,
+	_ => 16
+}
+", NullString, @"Error 2008 in line 3 at position 3: expected: ""if"" or =>
+")]
+	[DataRow(@"return 5 switch
+{
+	0 => 0
+	1 => 2,
+	2 => 4,
+	3 => 6,
+	_ => 16
+}
+", NullString, @"Error 2008 in line 3 at position 7: expected: comma
+")]
+	[DataRow(@"return 12345678905 switch
+{
+	12345678900 => 12345678900,
+	12345678901 => 12345678902,
+	12345678902 => 12345678904,
+	12345678903 => 12345678906,
+	12345678904 => 12345678908,
+	12345678905 => 123456789010,
+	12345678906 => 123456789012,
+	12345678907 => 123456789014,
+	_ => 123456789016,
+}
+", "123456789010", "Ошибок нет")]
+	[DataRow(@"return 12345678905 switch
+{
+	12345678900 => 12345678900,
+	12345678901 => 12345678902,
+	12345678902 => 12345678904,
+	12345678903 => 12345678906,
+	_ => 123456789016,
+}
+", "123456789016", "Ошибок нет")]
+	[DataRow(@"return 5.1 switch
+{
+	0.1 => 0.1,
+	1.1 => 2.1,
+	2.1 => 4.1,
+	3.1 => 6.1,
+	4.1 => 8.1,
+	5.1 => 10.1,
+	6.1 => 12.1,
+	7.1 => 14.1,
+	_ => 16.1,
+}
+", "10.1", "Ошибок нет")]
+	[DataRow(@"return 5.1 switch
+{
+	0.1 => 0.1,
+	1.1 => 2.1,
+	2.1 => 4.1,
+	3.1 => 6.1,
+	_ => 16.1,
+}
+", "16.1", "Ошибок нет")]
+	[DataRow(@"return ""5"" switch
+{
+	""0"" => ""0"",
+	""1"" => ""2"",
+	""2"" => ""4"",
+	""3"" => ""6"",
+	""4"" => ""8"",
+	""5"" => ""10"",
+	""6"" => ""12"",
+	""7"" => ""14"",
+	_ => ""16"",
+}
+", @"""10""", "Ошибок нет")]
+	[DataRow(@"return ""5"" switch
+{
+	""0"" => ""0"",
+	""1"" => ""2"",
+	""2"" => ""4"",
+	""3"" => ""6"",
+	_ => ""16"",
+}
+", @"""16""", "Ошибок нет")]
+	[DataRow(@"return ""5"" switch
+{
+	""0"" => ""0"",
+	""1"" => ""2"",
+	""2"" => ""4"",
+	""3"" => ""6"",
+	""4"" => ""8"",
+	""5"" => ""10"",
+	""6"" => ""12"",
+	""7"" => ""14"",
+	_ => ""16""
+}
+", NullString, @"Error 2008 in line 12 at position 0: expected: comma; no final comma is allowed only if the switch expression is single-line
+")]
+	[DataRow(@"return ""5"" switch
+{
+	""0"" => ""0"",
+	""1"" => ""2"",
+	""2"" => ""4"",
+	""3"" => ""6"",
+	_ => ""16""
+}
+", NullString, @"Error 2008 in line 8 at position 0: expected: comma; no final comma is allowed only if the switch expression is single-line
+")]
+	[DataRow(@"const string s = """"
+return s + ""5"" switch
+{
+	s + ""0"" => ""0"",
+	s + ""1"" => ""2"",
+	s + ""2"" => ""4"",
+	s + ""3"" => ""6"",
+	s + ""4"" => ""8"",
+	s + ""5"" => ""10"",
+	s + ""6"" => ""12"",
+	s + ""7"" => ""14"",
+	_ => ""16"",
+}
+", @"""10""", "Ошибок нет")]
+	[DataRow(@"const string s = """"
+return s + ""5"" switch
+{
+	s + ""0"" => ""0"",
+	s + ""1"" => ""2"",
+	s + ""2"" => ""4"",
+	s + ""3"" => ""6"",
+	_ => ""16"",
+}
+", @"""16""", "Ошибок нет")]
+	[DataRow(@"const string s = ""A""
+return s + ""5"" switch
+{
+	s + ""0"" => ""0"",
+	s + ""1"" => ""2"",
+	s + ""2"" => ""4"",
+	s + ""3"" => ""6"",
+	s + ""4"" => ""8"",
+	s + ""5"" => ""10"",
+	s + ""6"" => ""12"",
+	s + ""7"" => ""14"",
+	_ => ""16"",
+}
+", @"""10""", "Ошибок нет")]
+	[DataRow(@"const string s = ""A""
+return s + ""5"" switch
+{
+	s + ""0"" => ""0"",
+	s + ""1"" => ""2"",
+	s + ""2"" => ""4"",
+	s + ""3"" => ""6"",
+	_ => ""16"",
+}
+", @"""16""", "Ошибок нет")]
+	[DataRow(@"return 5 switch
+{
+	0 => 0,
+	1 => 2,
+	2 => 4,
+	3 => 6,
+	4 => 8,
+	5 if false => 10,
+	6 => 12,
+	7 => 14,
+	_ => 16,
+}
+", "16", "Ошибок нет")]
+	[DataRow(@"return 5 switch
+{
+	0 => 0,
+	1 => 2,
+	2 => 4,
+	3 => 6,
+	_ if false => 16,
+	_ => -42,
+}
+", "-42", "Ошибок нет")]
+	[DataRow(@"return 5 switch
+{
+	0 => 0,
+	1 => -5,
+	2 => 49152,
+	3 => -49152,
+	_ if false => 3.14159,
+	_ => -42,
+}
+", "-42", "Ошибок нет")]
+	[DataRow(@"return 5 switch
+{
+	0 => 0,
+	1 => -5,
+	2 => 49152,
+	3 => -49152,
+	_ if false => 3.14159,
+	_ => ""error"",
+}
+", NullString, @"Error 4014 in line 8 at position 6: cannot convert from the type ""string"" to the type ""real""
+")]
+	[DataRow(@"return 5 switch
+{
+	0 => 0,
+	1 => ""error"",
+	2 => 49152,
+	3 => -49152,
+	_ if false => 3.14159,
+	_ => -42,
+}
+", NullString, @"Error 4015 in line 4 at position 6: there is no implicit conversion between the types ""byte"" and ""string""
+")]
+	[DataRow(@"return 5 switch
+{
+	0 => 0,
+	1 => 2,
+	2 => 4,
+	3 => 6,
+	4 => 8,
+	5 if false 10,
+	6 => 12,
+	7 => 14,
+	_ => 16,
+}
+", NullString, @"Error 2008 in line 8 at position 12: expected: =>
+")]
+	[DataRow(@"return 5 switch
+{
+	0 => 0,
+	1 => 2,
+	2 => 4,
+	3 => 6,
+	_ if false 16,
+	_ => -42,
+}
+", NullString, @"Error 2008 in line 7 at position 12: expected: =>
+")]
+	[DataRow(@"return 5 switch
+{
+	0 => 0,
+	1 => 2,
+	2 => 4,
+	3 => 6,
+	_ if false => 16,
+	_ => -42,
+
+", NullString, @"Wreck 9007 in line 8 at position 10: unpaired bracket; expected: }
+")]
+	[DataRow(@"return 5 switch { 0 => 0, 1 => 2, 2 => 4, 3 => 6, _ => 16 }
+", "16", "Ошибок нет")]
+	[DataRow(@"return 5
+switch { 0 => 0, 1 => 2, 2 => 4, 3 => 6, _ => 16 }
+", "5", @"Warning 8005 in line 2 at position 0: the unreachable code has been detected
+")]
+	[DataRow(@"return 5 switch
+{ 0 => 0, 1 => 2, 2 => 4, 3 => 6, _ => 16 }
+", NullString, @"Error 2008 in line 2 at position 42: expected: comma; no final comma is allowed only if the switch expression is single-line
+")]
+	[DataRow(@"return 5 switch { 0 => 0, 1 => 2, 2 => 4, 3 => 6, _ => 16
+}
+", NullString, @"Error 2008 in line 2 at position 0: expected: comma; no final comma is allowed only if the switch expression is single-line
+")]
+	[DataRow(@"return 5 switch { }
+", NullString, @"Error 2033 in line 1 at position 18: the switch expression cannot be empty
+")]
+	[DataRow(@"return typeof(5)
+", "byte", "Ошибок нет")]
+	[DataRow(@"return typeof(123456)
+", "int", "Ошибок нет")]
+	[DataRow(@"return typeof(5.1)
+", "real", "Ошибок нет")]
+	[DataRow(@"return typeof(""5"")
+", "string", "Ошибок нет")]
+	[DataRow(@"var x = 5
+return typeof(x)
+", "byte", "Ошибок нет")]
+	[DataRow(@"var x = 123456
+return typeof(x)
+", "int", "Ошибок нет")]
+	[DataRow(@"var x = 5.1
+return typeof(x)
+", "real", "Ошибок нет")]
+	[DataRow(@"var x = ""5""
+return typeof(x)
+", "string", "Ошибок нет")]
+	[DataRow(@"return typeof ""5""
+", NullString, @"Error 200A in line 1 at position 14: expected: (
+Error 2002 in line 1 at position 14: expected: end of the line
+Error 200A in line 1 at position 14: expected: (
+Error 2002 in line 1 at position 14: expected: end of the line
+")]
+	[DataRow(@"var x = ""5""
+return typeof x
+", NullString, @"Error 200A in line 2 at position 14: expected: (
+Error 2002 in line 2 at position 14: expected: end of the line
+Error 200A in line 2 at position 14: expected: (
+Error 2002 in line 2 at position 14: expected: end of the line
+")]
+	[DataRow(@"return typeof()
+", NullString, @"Error 200E in line 1 at position 14: expected: expression
+")]
+	[DataRow(@"var x = 5.1
+typename T = typeof(x)
+T y = 8
+return typeof(y)
+", "real", "Ошибок нет")]
+	[DataRow(@"var x = ""5""
+typename T = typeof(x)
+T y = 8
+return typeof(y)
+", "string", "Ошибок нет")]
+	[DataRow(@"var x = 5
+typename T = typeof(x)
+T y = ""8""
+return typeof(y)
+", "byte", "Ошибок нет")]
+	[DataRow(@"typename T = typename
+return T
+", NullString, @"Error 4090 in line 1 at position 13: the recursive type cannot be value of itself
+")]
+	[DataRow(@"const typename T = typename
+return T
+", NullString, @"Error 4090 in line 1 at position 19: the recursive type cannot be value of itself
+")]
+	[DataRow(@"typename real = int
+typename T = typeof(real)
+return T
+", NullString, @"Error 4091 in line 2 at position 20: cannot get type of the type
+")]
+	[DataRow(@"typename typename = int
+return typename
+", NullString, @"Error 4092 in line 1 at position 9: the recursive type variable, property or constant cannot have the name ""typename""
+Error 4001 in line 1 at position 20: the identifier ""int"" is not defined in this location
+Error 4001 in line 2 at position 7: the identifier ""typename"" is not defined in this location
+")]
+	[DataRow(@"return Sqrt(i)
+", "0.7071067811865476+0.7071067811865475i", "Ошибок нет")]
+	[DataRow(@"return Sqrt(-i)
+", "0.7071067811865476-0.7071067811865475i", "Ошибок нет")]
+	[DataRow(@"return Exp(i)
+", "0.5403023058681398+0.8414709848078965i", "Ошибок нет")]
+	[DataRow(@"return Exp(-i)
+", "0.5403023058681398-0.8414709848078965i", "Ошибок нет")]
+	[DataRow(@"return ln i
+", "0+1.5707963267948966i", "Ошибок нет")]
+	[DataRow(@"return ln (-i)
+", "0-1.5707963267948966i", "Ошибок нет")]
+	[DataRow(@"return Log(E, i)
+", "0+1.5707963267948966i", "Ошибок нет")]
+	[DataRow(@"return Log(E, -i)
+", "0-1.5707963267948966i", "Ошибок нет")]
+	[DataRow(@"return Log(i, i)
+", NullString, @"Error 4026 in line 1 at position 11: incompatibility between the type of the parameter of the call ""complex"" and the type of the parameter of the function ""real""
+")]
+	[DataRow(@"return Log(i, -i)
+", NullString, @"Error 4026 in line 1 at position 11: incompatibility between the type of the parameter of the call ""complex"" and the type of the parameter of the function ""real""
+")]
+	[DataRow(@"return ln (-5c)
+", "1.6094379124341003+3.141592653589793i", "Ошибок нет")]
+	[DataRow(@"return Log(E, -5c)
+", "1.6094379124341003+3.141592653589793i", "Ошибок нет")]
+	[DataRow(@"return ln (+5c)
+", "1.6094379124341003+0i", "Ошибок нет")]
+	[DataRow(@"return Log(E, +5c)
+", "1.6094379124341003+0i", "Ошибок нет")]
+	[DataRow(@"var x = Sqrt(i)
+return x
+", "0.7071067811865476+0.7071067811865475i", "Ошибок нет")]
+	[DataRow(@"var x = Sqrt(-i)
+return x
+", "0.7071067811865476-0.7071067811865475i", "Ошибок нет")]
+	[DataRow(@"var x = Exp(i)
+return x
+", "0.5403023058681398+0.8414709848078965i", "Ошибок нет")]
+	[DataRow(@"var x = Exp(-i)
+return x
+", "0.5403023058681398-0.8414709848078965i", "Ошибок нет")]
+	[DataRow(@"var x = ln i
+return x
+", "0+1.5707963267948966i", "Ошибок нет")]
+	[DataRow(@"var x = ln (-i)
+return x
+", "0-1.5707963267948966i", "Ошибок нет")]
+	[DataRow(@"var x = Log(E, i)
+return x
+", "0+1.5707963267948966i", "Ошибок нет")]
+	[DataRow(@"var x = Log(E, -i)
+return x
+", "0-1.5707963267948966i", "Ошибок нет")]
+	[DataRow(@"var x = Log(i, i)
+return x
+", NullString, @"Error 4026 in line 1 at position 12: incompatibility between the type of the parameter of the call ""complex"" and the type of the parameter of the function ""real""
+")]
+	[DataRow(@"var x = Log(i, -i)
+return x
+", NullString, @"Error 4026 in line 1 at position 12: incompatibility between the type of the parameter of the call ""complex"" and the type of the parameter of the function ""real""
+")]
+	[DataRow(@"var x = ln (-5c)
+return x
+", "1.6094379124341003+3.141592653589793i", "Ошибок нет")]
+	[DataRow(@"var x = Log(E, -5c)
+return x
+", "1.6094379124341003+3.141592653589793i", "Ошибок нет")]
+	[DataRow(@"var x = ln (+5c)
+return x
+", "1.6094379124341003+0i", "Ошибок нет")]
+	[DataRow(@"var x = Log(E, +5c)
+return x
+", "1.6094379124341003+0i", "Ошибок нет")]
+	[DataRow(@"var x = i
+return Sqrt(x)
+", "0.7071067811865476+0.7071067811865475i", "Ошибок нет")]
+	[DataRow(@"var x = -i
+return Sqrt(x)
+", "0.7071067811865476-0.7071067811865475i", "Ошибок нет")]
+	[DataRow(@"var x = i
+return Exp(x)
+", "0.5403023058681398+0.8414709848078965i", "Ошибок нет")]
+	[DataRow(@"var x = -i
+return Exp(x)
+", "0.5403023058681398-0.8414709848078965i", "Ошибок нет")]
+	[DataRow(@"var x = i
+return ln x
+", "0+1.5707963267948966i", "Ошибок нет")]
+	[DataRow(@"var x = -i
+return ln x
+", "0-1.5707963267948966i", "Ошибок нет")]
+	[DataRow(@"var x = i
+return Log(E, x)
+", "0+1.5707963267948966i", "Ошибок нет")]
+	[DataRow(@"var x = -i
+return Log(E, x)
+", "0-1.5707963267948966i", "Ошибок нет")]
+	[DataRow(@"var x = i
+return Log(i, x)
+", NullString, @"Error 4026 in line 2 at position 11: incompatibility between the type of the parameter of the call ""complex"" and the type of the parameter of the function ""real""
+")]
+	[DataRow(@"var x = -i
+return Log(i, x)
+", NullString, @"Error 4026 in line 2 at position 11: incompatibility between the type of the parameter of the call ""complex"" and the type of the parameter of the function ""real""
+")]
+	[DataRow(@"var x = -5c
+return ln x
+", "1.6094379124341003+3.141592653589793i", "Ошибок нет")]
+	[DataRow(@"var x = -5c
+return Log(E, x)
+", "1.6094379124341003+3.141592653589793i", "Ошибок нет")]
+	[DataRow(@"var x = +5c
+return ln x
+", "1.6094379124341003+0i", "Ошибок нет")]
+	[DataRow(@"var x = +5c
+return Log(E, x)
+", "1.6094379124341003+0i", "Ошибок нет")]
+	[DataRow(@"return 100000000000000000*100000000000000000000
+", "10000000000000000000000000000000000000", "Ошибок нет")]
+	[DataRow(@"var x = 100000000000000000*100000000000000000000
+return x
+", "10000000000000000000000000000000000000", "Ошибок нет")]
+	[DataRow(@"var x = 100000000000000000000
+return 100000000000000000*x
+", "10000000000000000000000000000000000000", "Ошибок нет")]
+	[DataRow(@"var x = 100000000000000000
+return x*100000000000000000000
+", "10000000000000000000000000000000000000", "Ошибок нет")]
+	[DataRow(@"return 1LL << 100
+", @"1267650600228229401496703205376", "Ошибок нет")]
+	[DataRow(@"var x = 1LL
+return x << 100
+", "1267650600228229401496703205376", "Ошибок нет")]
+	[DataRow(@"var x = 1LL << 100
+return x
+", "1267650600228229401496703205376", "Ошибок нет")]
+	[DataRow(@"var x = 1LL << 100
+return x & x - 1
+", "0", "Ошибок нет")]
+	[DataRow(@"return 1LL << 100LL
+", NullString, @"Error 4081 in line 1 at position 11: the second operand of the operator ""<<"" must be of the type, convertible to int
+")]
+	[DataRow(@"var x = 1LL
+return x << 100LL
+", NullString, @"Error 4081 in line 2 at position 9: the second operand of the operator ""<<"" must be of the type, convertible to int
+")]
+	[DataRow(@"return 1LL >> 100LL
+", NullString, @"Error 4081 in line 1 at position 11: the second operand of the operator "">>"" must be of the type, convertible to int
+")]
+	[DataRow(@"var x = 1LL
+return x >> 100LL
+", NullString, @"Error 4081 in line 2 at position 9: the second operand of the operator "">>"" must be of the type, convertible to int
+")]
+	[DataRow(@"long long a = 123456789012345678901234567890
+long long b = 1000
+long long c = a + b
+long long d = a * b
+long long e = a - b
+long long f = a / b // целочисленное деление
+long long g = a % b // остаток
+bool isGreater = a > b
+bool isEqual = a == b
+long long abs = Abs(a)
+long long pow_ = a pow 3
+int sign = a.Sign // -1, 0, 1
+int sign2 = (-a).Sign // -1, 0, 1
+int x = a % 2147483648
+string s = """" + a
+return (a, b, c, d, e, f, g, isGreater, isEqual, abs, pow_, sign, sign2, x, s)
+", "(123456789012345678901234567890, 1000, 123456789012345678901234568890, 123456789012345678901234567890000,"
+		+ " 123456789012345678901234566890, 123456789012345678901234567, 890, true, false, 123456789012345678901234567890,"
+		+ " 1881676372353657772546716040589641726257477229849409426207693797722198701224860897069000, 1, -1, 1312754386,"
+		+ @" ""123456789012345678901234567890"")", "Ошибок нет")]
+	[DataRow(@"unsigned long long a = 123456789012345678901234567890
+unsigned long long b = 1000
+unsigned long long c = a + b
+unsigned long long d = a * b
+unsigned long long e = a - b
+unsigned long long f = a / b // целочисленное деление
+unsigned long long g = a % b // остаток
+bool isGreater = a > b
+bool isEqual = a == b
+unsigned long long abs = Abs(a)
+unsigned long long negative = -a
+var negativeType = typeof(-a)
+unsigned long long pow_ = a pow 3
+int sign = a.Sign // -1, 0, 1
+int sign2 = (-a).Sign // -1, 0, 1
+unsigned int x = a % 2147483648
+string s = """" + a
+return (a, b, c, d, e, f, g, isGreater, isEqual, abs, negative, negativeType, pow_, sign, sign2, x, s)
+", "(123456789012345678901234567890, 1000, 123456789012345678901234568890, 123456789012345678901234567890000,"
+		+ " 123456789012345678901234566890, 123456789012345678901234567, 890, true, false,"
+		+ " 123456789012345678901234567890, null, long long,"
+		+ " 1881676372353657772546716040589641726257477229849409426207693797722198701224860897069000, 1, -1, 1312754386,"
+		+ @" ""123456789012345678901234567890"")",
+		@"Error 4027 in line 11 at position 28: the conversion from the type ""long long"" to the type ""unsigned long long"" is possible only in the function return, not in the direct assignment and not in the call
+Error 4001 in line 18 at position 54: the identifier ""negative"" is not defined in this location
+")]
+	[DataRow(@"return 2LL pow 100
+", @"1267650600228229401496703205376", "Ошибок нет")]
+	[DataRow(@"var x = 2LL
+return x pow 100
+", "1267650600228229401496703205376", "Ошибок нет")]
+	[DataRow(@"var x = 2LL pow 100
+return x
+", "1267650600228229401496703205376", "Ошибок нет")]
+	[DataRow(@"return 2LL pow 100LL
+", NullString, @"Error 4006 in line 1 at position 11: cannot apply the operator ""pow"" to the types ""long long"" and ""long long""
+")]
+	[DataRow(@"var x = 2LL
+return x pow 100LL
+", NullString, @"Error 4006 in line 2 at position 9: cannot apply the operator ""pow"" to the types ""long long"" and ""long long""
+")]
+	[DataRow(@"complex c1 = 3.0+4.0i
+complex c2 = 5.0
+complex sum = c1 + c2
+complex diff = c1 - c2
+complex prod = c1 * c2
+complex quot = c1 / c2
+complex conjugate = complex.Conjugate(c1)
+complex sqrt = complex.Sqrt(c1)
+complex log = complex.Log(c1)
+real abs = c1.Magnitude
+real arg = c1.Phase
+bool eq = c1 == c2
+bool ne = c1 != c2
+complex polar = complex.FromPolarCoordinates(5.0, Pi / 4)
+string str = """" + c1
+return (c1, c2, sum, diff, prod, quot, conjugate, sqrt, log, abs, arg, eq, ne, polar, str)
+", "(3+4i, 5+0i, 8+4i, -2+4i, 15+20i, 0.6+0.8i, 3-4i, 2+1i, 1.6094379124341003+0.9272952180016122i, 5, 0.9272952180016122,"
+		+ @" false, true, 3.5355339059327378+3.5355339059327378i, ""3+4i"")", "Ошибок нет")]
+	[DataRow(@"complex c1 = 3.0+4.0i
+complex c2 = 5.0
+complex zero = complex.Zero
+complex divByZero = c1 / zero
+complex nan = Uncty
+complex inf = Infty
+complex bad = nan + inf
+int i = c1 % 2147483648
+real r = c1
+complex pow_ = c1 ** 2
+complex badPolar = complex.FromPolarCoordinates(-1.0, Math.PI) // Модуль < 0 — неявно обрабатывается, но может быть неочевидно
+complex c4 = new complex(0.1 + 0.2, 0)
+complex c5 = new complex(0.3, 0)
+bool almostEqual = c4 == c5 // Может быть false из-за погрешностей FP!
+return (c1, c2, zero, divByZero, nan, inf, bad, i, r, pow_, badPolar, almostEqual)
+", @"(3+4i, 5+0i, 0+0i, Uncty+Unctyi, Uncty+0i, Infty+0i, Uncty+0i, 0, null, 0+0i, -1+0i, false)",
+		@"Error 2012 in line 10 at position 19: expected: identifier or basic expression or expression in round brackets
+Error 4006 in line 8 at position 11: cannot apply the operator ""%"" to the types ""complex"" and ""unsigned int""
+Error 4014 in line 9 at position 7: cannot convert from the type ""complex"" to the type ""real""
+Error 4001 in line 15 at position 51: the identifier ""r"" is not defined in this location
+")]
+	[DataRow(@"var x = 7c
+var y = 2
+return x % y
+", NullString, @"Error 4006 in line 3 at position 9: cannot apply the operator ""%"" to the types ""complex"" and ""byte""
+")]
+	[DataRow(@"var x = 7i
+var y = 2
+return x % y
+", NullString, @"Error 4006 in line 3 at position 9: cannot apply the operator ""%"" to the types ""complex"" and ""byte""
+")]
+	[DataRow(@"var x = 7c
+var y = 2r
+return x % y
+", NullString, @"Error 4006 in line 3 at position 9: cannot apply the operator ""%"" to the types ""complex"" and ""real""
+")]
+	[DataRow(@"var x = 7i
+var y = 2r
+return x % y
+", NullString, @"Error 4006 in line 3 at position 9: cannot apply the operator ""%"" to the types ""complex"" and ""real""
+")]
+	[DataRow(@"var x = 7c
+var y = 2c
+return x % y
+", NullString, @"Error 4006 in line 3 at position 9: cannot apply the operator ""%"" to the types ""complex"" and ""complex""
+")]
+	[DataRow(@"var x = 7i
+var y = 2c
+return x % y
+", NullString, @"Error 4006 in line 3 at position 9: cannot apply the operator ""%"" to the types ""complex"" and ""complex""
+")]
+	[DataRow(@"var x = 7c
+var y = 2i
+return x % y
+", NullString, @"Error 4006 in line 3 at position 9: cannot apply the operator ""%"" to the types ""complex"" and ""complex""
+")]
+	[DataRow(@"var x = 7i
+var y = 2i
+return x % y
+", NullString, @"Error 4006 in line 3 at position 9: cannot apply the operator ""%"" to the types ""complex"" and ""complex""
+")]
+	[DataRow(@"var x = 200 >>> 3
+return x
+", "25", "Ошибок нет")]
+	[DataRow(@"var x = -281470681808896 >>> 16
+return x
+", "281470681808895", "Ошибок нет")]
+	[DataRow(@"int x = 200
+var y = x >>> 3
+return y
+", "25", "Ошибок нет")]
+	[DataRow(@"long int x = -281470681808896
+var y = x >>> 16
+return y
+", "281470681808895", "Ошибок нет")]
+	[DataRow(@"var z = 0 >>> 10
+return z
+", "0", "Ошибок нет")]
+	[DataRow(@"int zero = 0
+var z = zero >>> 10
+return z
+", "0", "Ошибок нет")]
+	[DataRow(@"unsigned int zero = 0
+var z = zero >>> 10
+return z
+", "0", "Ошибок нет")]
+	[DataRow(@"var x = 200r >>> 3
+return x
+", "0", @"Error 4083 in line 1 at position 13: the first operand of the operators ""<<<"" and "">>>"" must be of the type byte, short char, short int, unsigned short int, char, int, unsigned int, long char, long int, unsigned long int, long long or unsigned long long
+")]
+	[DataRow(@"real zero = 0
+var z = zero >>> 10
+return z
+", NullString, @"Error 4083 in line 2 at position 13: the first operand of the operators ""<<<"" and "">>>"" must be of the type byte, short char, short int, unsigned short int, char, int, unsigned int, long char, long int, unsigned long int, long long or unsigned long long
+")]
+	[DataRow(@"real zero = 1 << 28
+var z = zero >>> 10
+return z
+", NullString, @"Error 4083 in line 2 at position 13: the first operand of the operators ""<<<"" and "">>>"" must be of the type byte, short char, short int, unsigned short int, char, int, unsigned int, long char, long int, unsigned long int, long long or unsigned long long
+")]
+	[DataRow(@"unsigned int x = 100 >>> 2.5
+return x
+", "0", @"Error 4081 in line 1 at position 21: the second operand of the operator "">>>"" must be of the type, convertible to int
+")]
+	[DataRow(@"int a = 10
+unsigned int b = 5
+unsigned int c = a >>> b
+return c
+", "0", @"Error 4081 in line 3 at position 19: the second operand of the operator "">>>"" must be of the type, convertible to int
+")]
+	[DataRow(@"unsigned int x = 100
+unsigned int y = x >>> 2.5
+return y
+", "0", @"Error 4081 in line 2 at position 19: the second operand of the operator "">>>"" must be of the type, convertible to int
+")]
+	[DataRow(@"var x = 200r << 3
+return x
+", "1600", "Ошибок нет")]
+	[DataRow(@"var x = 200r <<< 3
+return x
+", "0", @"Error 4083 in line 1 at position 13: the first operand of the operators ""<<<"" and "">>>"" must be of the type byte, short char, short int, unsigned short int, char, int, unsigned int, long char, long int, unsigned long int, long long or unsigned long long
+")]
+	[DataRow(@"var x = 200r >> 3
+return x
+", "25", "Ошибок нет")]
+	[DataRow(@"real zero = 0
+var z = zero << 10
+return z
+", "0", "Ошибок нет")]
+	[DataRow(@"real r = 1 << 8
+var z = r << 10
+return z
+", "262144", "Ошибок нет")]
+	[DataRow(@"real r = 1 << 8
+var z = r <<< 10
+return z
+", NullString, @"Error 4083 in line 2 at position 10: the first operand of the operators ""<<<"" and "">>>"" must be of the type byte, short char, short int, unsigned short int, char, int, unsigned int, long char, long int, unsigned long int, long long or unsigned long long
+")]
+	[DataRow(@"real zero = 0
+var z = zero >> 10
+return z
+", "0", "Ошибок нет")]
+	[DataRow(@"real r = 1 << 28
+var z = r >> 10
+return z
+", "262144", "Ошибок нет")]
+	[DataRow(@"using System
+var a = 0b_1100_1010_0000_0000_0000_0000_0110_1001 <<< 4
+return """" + Convert.ToUnsafeString(a, 2)
+", @"""10100000000000000000011010011100""", "Ошибок нет")]
+	[DataRow(@"using System
+var a = 0b_0110_1001 <<< 26
+return """" + Convert.ToUnsafeString(a, 2)
+", @"""10100101""", "Ошибок нет")]
+	[DataRow(@"using System
+var a = 0b_0110_1001 <<< int.MaxValue
+return """" + Convert.ToUnsafeString(a, 2)
+", @"""10110100""", "Ошибок нет")]
+	[DataRow(@"using System
+var a = 0b_0110_1001 <<< -1
+return """" + Convert.ToUnsafeString(a, 2)
+", @"""10110100""", "Ошибок нет")]
+	[DataRow(@"using System
+var a = 0b_0110_1001 <<< -int.MaxValue
+return """" + Convert.ToUnsafeString(a, 2)
+", @"""11010010""", "Ошибок нет")]
+	[DataRow(@"using System
+var a = 0b_0110_1001_0110_1001 <<< 26
+return """" + Convert.ToUnsafeString(a, 2)
+", @"""1010010110100101""", "Ошибок нет")]
+	[DataRow(@"using System
+var a = 0b_1011_0100_1011_0100 <<< 26
+return """" + Convert.ToUnsafeString(a, 2)
+", @"""1101001011010010""", "Ошибок нет")]
+	[DataRow(@"using System
+long long a = 0b_1100_1010_0000_0000_0000_0000_0110_1001_1100_1010_0000_0000_0000_0000_0110_1001 <<< 4
+return """" + a.ToUnsafeString(2)
+", @"""1010000000000000000001101001110010100000000000000000011010011100""", "Ошибок нет")]
+	[DataRow(@"using System
+var a = 0b_1100_1010_0000_0000_0000_0000_0110_1001
+var b = a <<< 4
+return """" + Convert.ToUnsafeString(b, 2)
+", @"""10100000000000000000011010011100""", "Ошибок нет")]
+	[DataRow(@"using System
+var a = 0b_0110_1001
+var b = a <<< 26
+return """" + Convert.ToUnsafeString(b, 2)
+", @"""10100101""", "Ошибок нет")]
+	[DataRow(@"using System
+var a = 0b_0110_1001
+var b = a <<< int.MaxValue
+return """" + Convert.ToUnsafeString(b, 2)
+", @"""10110100""", "Ошибок нет")]
+	[DataRow(@"using System
+var a = 0b_0110_1001
+var b = a <<< -1
+return """" + Convert.ToUnsafeString(b, 2)
+", @"""10110100""", "Ошибок нет")]
+	[DataRow(@"using System
+var a = 0b_0110_1001
+var b = a <<< -int.MaxValue
+return """" + Convert.ToUnsafeString(b, 2)
+", @"""11010010""", "Ошибок нет")]
+	[DataRow(@"using System
+long long a = 0b_1100_1010_0000_0000_0000_0000_0110_1001_1100_1010_0000_0000_0000_0000_0110_1001
+var b = a <<< 4
+return """" + b.ToUnsafeString(2)
+", @"""11001010000000000000000001101001110010100000000000000000011010010000""", "Ошибок нет")]
+	[DataRow(@"return (false ^^ false, false ^^ true, true ^^ false, true ^^ true, false ^^ false ^^ false, false ^^ true ^^ false, true ^^ false ^^ false, true ^^ true ^^ false, false ^^ false ^^ true, false ^^ true ^^ true, true ^^ false ^^ true, true ^^ true ^^ true)
+", "(false, true, true, false, false, true, true, false, true, false, false, false)",
+		@"Warning 800F in line 1 at position 0: too long line (128 characters are supported, actually 255)
+")]
+	[DataRow(@"return (false ^^ 5, 5 ^^ false, 5 ^^ 5, false ^^ 5 ^^ false, 5 ^^ false ^^ false, 5 ^^ 5 ^^ false, false ^^ false ^^ 5, false ^^ 5 ^^ 5, 5 ^^ false ^^ 5, 5 ^^ 5 ^^ 5)
+", NullString, @"Warning 800F in line 1 at position 0: too long line (128 characters are supported, actually 166)
+Error 4084 in line 1 at position 17: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 1 at position 20: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 1 at position 32: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 1 at position 49: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 1 at position 61: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 1 at position 82: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 1 at position 117: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 1 at position 129: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 1 at position 137: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 1 at position 154: the operator ""^^"" works only with the operands of the type, convertible to bool
+")]
+	[DataRow(@"return 8++
+", NullString, @"Error 4002 in line 1 at position 8: cannot apply this operator to this constant
+")]
+	[DataRow(@"return 3--
+", NullString, @"Error 4002 in line 1 at position 8: cannot apply this operator to this constant
+")]
+	[DataRow(@"return false!!
+", NullString, @"Error 4002 in line 1 at position 12: cannot apply this operator to this constant
+")]
+	[DataRow(@"var f = false
+var t = true
+return (f ^^ f, f ^^ t, t ^^ f, t ^^ t, f ^^ f ^^ f, f ^^ t ^^ f, t ^^ f ^^ f, t ^^ t ^^ f, f ^^ f ^^ t, f ^^ t ^^ t, t ^^ f ^^ t, t ^^ t ^^ t)
+", "(false, true, true, false, false, true, true, false, true, false, false, false)",
+		@"Warning 800F in line 3 at position 0: too long line (128 characters are supported, actually 143)
+")]
+	[DataRow(@"var f = false
+var t = 5
+return (f ^^ t, t ^^ f, t ^^ t, f ^^ t ^^ f, t ^^ f ^^ f, t ^^ t ^^ f, f ^^ f ^^ t, f ^^ t ^^ t, t ^^ f ^^ t, t ^^ t ^^ t)
+", NullString,
+		@"Error 4084 in line 3 at position 13: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 3 at position 16: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 3 at position 24: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 3 at position 37: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 3 at position 45: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 3 at position 58: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 3 at position 81: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 3 at position 89: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 3 at position 97: the operator ""^^"" works only with the operands of the type, convertible to bool
+Error 4084 in line 3 at position 110: the operator ""^^"" works only with the operands of the type, convertible to bool
+")]
+	[DataRow(@"return  Q()
+", @"""return  Q()\r\n""", @"Warning 800C in line 1 at position 7: redundant space(s)
+")]
+	[DataRow(@"						return Q()
+", NullString, @"Wreck 9014 in line 1 at position 5: too many sequential tabs (only 5 are supported)
+")]
+	[DataRow("return   " + "   " + "   " + @"Q()
+", NullString, @"Warning 800C in line 1 at position 7: redundant space(s)
+Wreck 9015 in line 1 at position 14: too many sequential whitespaces
+")]
+	[DataRow("return \t \t \t \t " + @"Q()
+", NullString, @"Wreck 9015 in line 1 at position 14: too many sequential whitespaces
+")]
+	[DataRow(@" return Q()
+", NullString, @"Wreck 9016 in line 1 at position 0: spaces instead of tabs at the line start
+")]
+	[DataRow("\t" + @" return Q()
+", NullString, @"Wreck 9016 in line 1 at position 1: spaces instead of tabs at the line start
+")]
+	[DataRow(@"real temperature = 35.2
+string category = temperature switch 
+{
+	< 0 => ""Freezing"",
+	>= 0 and < 20 => ""Cold"",
+	>= 20 and <= 30 => ""Warm"",
+	> 30 => ""Hot"",
+	_ => ""Unknown"",
+}
+return category
+", @"""Hot""", "Ошибок нет")]
+	[DataRow(@"object item = ""Welcome!"";
+if (item is string text)
+	return text;
+", @"""Welcome!""", "Ошибок нет")]
+	[DataRow(@"int age = 25;
+bool bool = age is >= 18 and <= 30;
+if (""A"" is not null)
+	return bool;
+", "true", "Ошибок нет")]
+	[DataRow(@"real temperature = 35.2;
+string category = temperature switch 
+{
+	< 0 => ""Freezing"",
+	>= 0 and < 20 => ""Cold"",
+	>= 20 and <= 30 => ""Warm"",
+	> 30 => ""Hot"",
+	_ => ""Unknown"",
+};
+return category;
+", @"""Hot""", "Ошибок нет")]
+	[DataRow(@"() int list = (5, 10, 15, 20, 25);
+if (list is var data && data.Length > 0) 
+	return ""Data retrieved!"";
+", @"""Data retrieved!""", "Ошибок нет")]
+	[DataRow(@"return null is _;
+", "true", "Ошибок нет")]
+	[DataRow(@"var x = null is _;
+return x;
+", "true", "Ошибок нет")]
+	[DataRow(@"object obj = 5;
+return (obj is int, obj is real, IntToReal(obj) is real);
+", "(true, false, null)", @"Error 4026 in line 2 at position 43: incompatibility between the type of the parameter of the call ""object"" and the type of the parameter of the function ""System.IIntegerNumber[object]""
+Error 40A1 in line 2 at position 48: the expression of the type ""null"" cannot be matched with the pattern of the type ""real""
+")]
+	[DataRow(@"int value = 10;
+if (value is 10)
+	return true;
+", "true", "Ошибок нет")]
+	[DataRow(@"object value = 42;
+string result = value switch 
+{
+	int i if i > 100 => ""Large number"",
+	int i => ""Number: "" + i,
+	string s => ""Text: "" + s,
+	null => ""Null value"",
+	_ => ""Unknown type"",
+};
+return result;
+", @"""Number: 42""", "Ошибок нет")]
+	[DataRow(@"using System.Collections;
+Class MyClass : ListHashSet[string]
+{
+}
+ListHashSet[string] set = new(""A"", ""B"", ""C"");
+if (set is MyClass)
+	return false;
+set = new MyClass();
+if (set is MyClass)
+	return true;
+", "true", "Ошибок нет")]
+	[DataRow(@"string text = ""hello"";
+if (text is >= ""a"" and <= ""z"")
+	return true;
+", NullString, @"Error 40A0 in line 2 at position 12: the relational pattern matching can be only applied to the numbers
+Error 40A0 in line 2 at position 23: the relational pattern matching can be only applied to the numbers
+")]
+	[DataRow(@"if (3.5 is not int)
+	return true;
+", NullString, @"Error 40A1 in line 1 at position 8: the expression of the type ""real"" cannot be matched with the pattern of the type ""int""
+")]
+	[DataRow(@"object obj = 42;
+if (obj is var 123abc)
+	return true;
+", NullString, @"Error 200B in line 2 at position 15: expected: )
+")]
+	[DataRow(@"int num = 5;
+string result = num switch
+{
+	_ if num > 10 => ""Big"",
+	_ => ""Small"", 
+	5 => ""Five"",
+};
+return result;
+", NullString, @"Error 2034 in line 6 at position 1: the switch expression cannot contain cases after ""_""
+")]
+	[DataRow(@"int x = 5;
+if (x is int i and real j)
+	return true;
+", NullString, @"Error 40A1 in line 2 at position 6: the expression of the type ""int"" cannot be matched with the pattern of the type ""real""
+")]
+	[DataRow(@"() int items = (1, 2, 3, 4, 5);
+if (items is not () real list)
+	return true;
+", NullString, @"Error 40A1 in line 2 at position 10: the expression of the type ""list() int"" cannot be matched with the pattern of the type ""list() real""
+")]
+	[DataRow(@"object obj = 42;
+if (obj is 5 or string s)
+	return true;
+", NullString, @"Error 40A2 in line 2 at position 13: the declaration patterns cannot be used with the operator ""or""
+")]
+	[DataRow(@"object obj = 42;
+if (obj is not 5 and not string s)
+	return true;
+", NullString, @"Error 40A3 in line 2 at position 17: the negative declaration patterns cannot be used with the operator ""and""
+")]
+	[DataRow(@"var obj = 42;
+if (obj is var x and >= 10)
+	return true;
+", "true", "Ошибок нет")]
+	[DataRow(@"Record Chain(int Start, int End)
+Chain chain = new(101, 200)
+return chain.End - chain.Start + 1
+", "100", "Ошибок нет")]
+	[DataRow(@"Record Pair(string Name, int Value)
+Pair pair = new(""Status"", 100)
+return pair
+", @"(""Status"", 100)", "Ошибок нет")]
+	[DataRow(@"Record Empty()
+Empty obj = new()
+return obj
+", "()", "Ошибок нет")]
+	[DataRow(@"Record Pair(string Name, int Value)
+Pair pair = new(""Status"", 100)
+Pair pair2 = new(""Status"", 100)
+Pair pair3 = new(""Status"", 200)
+return (pair.Equals(pair2), pair.Equals(pair3))
+", "(true, false)", "Ошибок нет")]
+	[DataRow(@"Record Pair(string Name, int Value)
+Pair pair = new(""Status"", 100)
+pair.Value = 200
+return pair
+", @"(""Status"", 100)", @"Error 4070 in line 3 at position 5: the property ""Pair.Value"" is get-only and cannot be set
+")]
+	[DataRow(@"Record Pair(string Name, int Value)
+Pair pair = new(""Status"", 100)
+pair.Value++
+return pair
+", @"(""Status"", 100)", @"Error 4070 in line 3 at position 5: the property ""Pair.Value"" is get-only and cannot be set
+")]
+	[DataRow(@"abstract Record Pair(string Name, int Value)
+Pair pair = new(""Status"", 100)
+return pair
+", @"(""Status"", 100)", @"Error 0005 in line 1 at position 0: incorrect word or order of words in construction declaration
+")]
+	[DataRow(@"static Record Pair(string Name, int Value)
+Pair pair = new(""Status"", 100)
+return pair
+", @"(""Status"", 100)", @"Error 0005 in line 1 at position 0: incorrect word or order of words in construction declaration
+")]
+	[DataRow(@"var a = 5
+if (a < 0)
+	a += 1
+else if (a > 0)
+	a -= 1
+return a", "5", "Ошибок нет")]
+	[DataRow(@"var a = -5
+if (a >= 0)
+	return a
+else
+{
+	a += 1
+	return -a
+}", "4", "Ошибок нет")]
+	[DataRow(@"var x = 5;
+x += 3;
+return x;", "8", "Ошибок нет")]
+	[DataRow(@"var a = -5;
+if (a >= 0);
+	return a;
+else;
+{;
+	a += 1;
+	return -a;
+};", "4", "Ошибок нет")]
+	[DataRow(@"var x = 5; // Single-line comment
+x += 3; /*
+;* Multi-line
+*; comment
+*/
+return x; /{ There; /{ are; /{ nested; }/ comments; }/ here; }/", "8", "Ошибок нет")]
+	[DataRow(@"IO null Function F()
+{
+}
+var x = 5;
+x += 3;
+return x;", "8", "Ошибок нет")]
+	[DataRow(@"IO null Function F(int n)
+{
+}
+var x = 5;
+x += 3;
+return x;", "8", "Ошибок нет")]
+	[DataRow(@"IO null Function F(IO int n)
+{
+}
+var x = 5;
+x += 3;
+return x;", "8", "Ошибок нет")]
+	[DataRow(@"null Function F(IO int n)
+{
+}
+var x = 5;
+x += 3;
+return x;", "null", @"Wreck 901E in line 1 at position 16: the IO context can be introduced only inside the IO function
+")]
+	[DataRow(@"IO int Function F()
+{
+	return 5;
+}
+var x = 5;
+x += 3;
+return x;", "8", "Ошибок нет")]
+	[DataRow(@"IO int Function F(int n)
+{
+	return n * n;
+}
+var x = 5;
+x += 3;
+return x;", "8", "Ошибок нет")]
+	[DataRow(@"IO int Function F(IO int n)
+{
+	return n * n;
+}
+var x = 5;
+x += 3;
+return x;", "8", "Ошибок нет")]
+	[DataRow(@"int Function F(IO int n)
+{
+	return n * n;
+}
+var x = 5;
+x += 3;
+return x;", "null", @"Wreck 901E in line 1 at position 15: the IO context can be introduced only inside the IO function
+")]
+	[DataRow(@"IO null Function F(int n)
+{
+	System.RedStarLinq.ToList((5, 10, 15, 20, 25));
+}
+var x = 5;
+x += 3;
+return x;", "null", @"Wreck 9019 in line 3 at position 8: the IO type ""System.RedStarLinq"" cannot be used outside of the IO context
+")]
+	[DataRow(@"IO int Function F(int n)
+{
+	System.RedStarLinq.ToList((5, 10, 15, 20, 25));
+	return n * n;
+}
+var x = 5;
+x += 3;
+return x;", "null", @"Wreck 9019 in line 3 at position 8: the IO type ""System.RedStarLinq"" cannot be used outside of the IO context
+")]
+	[DataRow(@"IO null Function F(int n)
+{
+	(IO System.RedStarLinq).ToList[int]((5, 10, 15, 20, 25));
+}
+var x = 5;
+x += 3;
+return x;", "8", "Ошибок нет")]
+	[DataRow(@"IO int Function F(int n)
+{
+	(IO System.RedStarLinq).ToList[int]((5, 10, 15, 20, 25));
+	return n * n;
+}
+var x = 5;
+x += 3;
+return x;", "8", "Ошибок нет")]
+	[DataRow(@"null Function F(int n)
+{
+	(IO System.RedStarLinq).ToList[int]((5, 10, 15, 20, 25));
+}
+var x = 5;
+x += 3;
+return x;", "null", @"Wreck 901E in line 3 at position 2: the IO context can be introduced only inside the IO function
+")]
+	[DataRow(@"int Function F(int n)
+{
+	(IO System.RedStarLinq).ToList[int]((5, 10, 15, 20, 25));
+	return n * n;
+}
+var x = 5;
+x += 3;
+return x;", "null", @"Wreck 901E in line 3 at position 2: the IO context can be introduced only inside the IO function
+")]
+	[DataRow(@"using System;
+using System.IO;
+var a = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+var b = @""Visual Studio 18\Projects\Добавить эту строку в .csproj всех проектов.txt"";
+() byte list = (IO File).ReadAllBytes((IO Path).Combine(a, b));
+(IO File).WriteAllBytes(@""D:\aaa.txt"", list);
+(IO File).Delete(@""D:\aaa.txt"");
+", NullString, "Ошибок нет")]
+	[DataRow(@"using System;
+using System.IO;
+() byte bytes = (0, 0, 0)
+(IO File).WriteAllBytes(@""D:\aaa.txt"", bytes);
+new IO FileInfo(@""D:\aaa.txt"").LastWriteTime = (IO DateTime).Now
+(IO File).Delete(@""D:\aaa.txt"");
+", NullString, "Ошибок нет")]
+	[DataRow(@"using System;
+using System.IO;
+() byte bytes = (0, 0, 0)
+(IO File).WriteAllBytes(@""D:\aaa.txt"", bytes);
+var a = new IO FileInfo(@""D:\aaa.txt"")
+a.LastWriteTime += new TimeSpan(24, 0, 0)
+return a.LastWriteTime - a.LastWriteTime
+", "0", "Ошибок нет")]
+	[DataRow(@"using System;
+using System.IO;
+() byte bytes = (0, 0, 0)
+(IO File).WriteAllBytes(@""D:\aaa.txt"", bytes);
+var a = new IO FileInfo(@""D:\aaa.txt"")
+var b = a.LastWriteTime
+var c = b + new TimeSpan(24, 0, 0)
+(IO File).Delete(@""D:\aaa.txt"");
+return c - c
+", "0", "Ошибок нет")]
+	[DataRow(@"using System;
+using System.IO;
+() byte bytes = (0, 0, 0)
+(IO File).WriteAllBytes(@""D:\aaa.txt"", bytes);
+var a = new IO FileInfo(@""D:\aaa.txt"")
+var list = new(a, a, a)
+list.Add(a)
+list[4].LastWriteTime += new TimeSpan(24, 0, 0)
+return list[4].LastWriteTime - list[4].LastWriteTime
+", "0", "Ошибок нет")]
+	[DataRow(@"using System;
+using System.IO;
+() byte bytes = (0, 0, 0)
+(IO File).WriteAllBytes(@""D:\aaa.txt"", bytes);
+var a = new IO FileInfo(@""D:\aaa.txt"")
+var list = new(a, a, a)
+list.Add(a)
+var b = list[4].LastWriteTime
+var c = b + new TimeSpan(24, 0, 0)
+(IO File).Delete(@""D:\aaa.txt"");
+return c - c
+", "0", "Ошибок нет")]
+	[DataRow(@"using System;
+using System.IO;
+IO TimeSpan Function F()
+{
+	() byte bytes = (0, 0, 0)
+	(IO File).WriteAllBytes(@""D:\aaa.txt"", bytes);
+	var a = new IO FileInfo(@""D:\aaa.txt"")
+	a.LastWriteTime += new TimeSpan(24, 0, 0)
+	return a.LastWriteTime - a.LastWriteTime
+}
+return (F(), F())
+", "(0, 0)", "Ошибок нет")]
+	[DataRow(@"using System;
+using System.IO;
+IO TimeSpan Function F()
+{
+	() byte bytes = (0, 0, 0)
+	(IO File).WriteAllBytes(@""D:\aaa.txt"", bytes);
+	var a = new IO FileInfo(@""D:\aaa.txt"")
+	var b = a.LastWriteTime
+	var c = b + new TimeSpan(24, 0, 0)
+	(IO File).Delete(@""D:\aaa.txt"");
+	return c - c
+}
+return (F(), F())
+", "(0, 0)", "Ошибок нет")]
+	[DataRow(@"using System.GUI
+if (1 == 1)
+	return null
+var a = new IO GUIWindow()
+a.Show()
+a.Close()
+", NullString, "Ошибок нет")]
+	[DataRow(@"using System.GUI
+if (1 == 1)
+	return 1026
+var a = new IO GUIWindow()
+var b = a.Width
+var c = b + 2
+return c
+", "1026", "Ошибок нет")]
+	[DataRow(@"using System.GUI
+if (1 == 1)
+	return 1024
+var a = new IO GUIWindow()
+return a.Width
+", "1024", "Ошибок нет")]
+	[DataRow(@"using System.GUI
+if (1 == 1)
+	return 1152
+var a = new IO GUIWindow()
+a.Width += 128
+return a.Width
+", "1152", "Ошибок нет")]
+	[DataRow(@"using System.GUI
+if (1 == 1)
+	return 1152
+var a = new IO GUIWindow()
+() IO GUIWindow windows = (a, a, a)
+windows.Add(a)
+windows[4].Position = new(windows[4].Position.X / 2, windows[4].Position.Y * 2)
+windows[4].Show()
+", "1152", "Ошибок нет")]
+	[DataRow(@"() int Function F()
+{
+	() int list = (5, 10, 15, 20, 25)
+	list.Insert(1, 8)
+	return list
+}
+return F()
+", NullString, @"Wreck 901C in line 4 at position 13: the method ""Insert"" cannot be used outside of the IO context
+")]
+	[DataRow(@"() int Function F()
+{
+	() int list = (5, 10, 15, 20, 25)
+	list.Remove(2, 2)
+	return list
+}
+return F()
+", NullString, @"Wreck 901C in line 4 at position 13: the method ""Remove"" cannot be used outside of the IO context
+")]
+	[DataRow(@"() int Function F()
+{
+	() int list = (5, 10, 15, 20, 25)
+	list.Replace(5, 8)
+	return list
+}
+return F()
+", NullString, @"Wreck 901C in line 4 at position 14: the method ""Replace"" cannot be used outside of the IO context
+")]
+	[DataRow(@"() int Function F()
+{
+	() int list = (5, 10, 15, 20, 25)
+	list[1] = -42
+	return list
+}
+return F()
+", NullString, @"Wreck 901F in line 4 at position 9: the assignment to the expression, other than the declaration or the single variable, cannot be used outside of the IO context
+")]
+	[DataRow(@"() int Function F()
+{
+	() int list = (5, 10, 15, 20, 25)
+	list[1] *= -1
+	return list
+}
+return F()
+", NullString, @"Wreck 901F in line 4 at position 9: the assignment to the expression, other than the declaration or the single variable, cannot be used outside of the IO context
+")]
+	[DataRow(@"IO () int Function F()
+{
+	() int list = (5, 10, 15, 20, 25)
+	list.Insert(1, 8)
+	return list
+}
+return F()
+", "(5, 8, 10, 15, 20, 25)", "Ошибок нет")]
+	[DataRow(@"IO () int Function F()
+{
+	() int list = (5, 10, 15, 20, 25)
+	list.Remove(2, 2)
+	return list
+}
+return F()
+", "(5, 20, 25)", "Ошибок нет")]
+	[DataRow(@"IO () int Function F()
+{
+	() int list = (5, 10, 15, 20, 25)
+	list.Replace(5, 8)
+	return list
+}
+return F()
+", "(5, 10, 15, 20, 25)", "Ошибок нет")]
+	[DataRow(@"IO () int Function F()
+{
+	() int list = (5, 10, 15, 20, 25)
+	list[1] = -42
+	return list
+}
+return F()
+", "(-42, 10, 15, 20, 25)", "Ошибок нет")]
+	[DataRow(@"IO () int Function F()
+{
+	() int list = (5, 10, 15, 20, 25)
+	list[1] *= -1
+	return list
+}
+return F()
+", "(-5, 10, 15, 20, 25)", "Ошибок нет")]
+	[DataRow(@"using System.Threading
+var a = (IO DateTime).Now
+Task.Delay(100)
+return (IO DateTime).Now == a
+", False, "Ошибок нет")]
+	[DataRow(@"if (1 == 1)
+	if (2 == 2)
+		return 1
+	else
+		return 2
+", NullString, @"Wreck 9020 in line 4 at position 1: only one nesting style is allowed without blocks: either a pure depth chain (nested if/loop/...) or a linear else-if chain - mixing them requires { }
+")]
+	[DataRow(@"if (1 == 1)
+	return 1
+else if (2 == 2)
+	if (3 == 3)
+		return 2
+", NullString, @"Wreck 9020 in line 4 at position 1: only one nesting style is allowed without blocks: either a pure depth chain (nested if/loop/...) or a linear else-if chain - mixing them requires { }
+")]
+	[DataRow(@"if (1 == 1)
+	if (2 == 2)
+	{
+		return 2
+	}
+", NullString, @"Wreck 9021 in line 3 at position 1: nested control flow without an enclosing block is not allowed. Add { } around the outer statement
+")]
+	[DataRow(@"return true & true == true
+", False, @"Error 2009 in line 1 at position 19: ambiguous operator combination ""=="" and ""&"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return true | true == true
+", False, @"Error 2009 in line 1 at position 19: ambiguous operator combination ""=="" and ""|"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return true ^ true == true
+", False, @"Error 2009 in line 1 at position 19: ambiguous operator combination ""=="" and ""^"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return true == true & true
+", False, @"Error 2009 in line 1 at position 26: ambiguous operator combination ""=="" and ""&"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return true == true | true
+", False, @"Error 2009 in line 1 at position 26: ambiguous operator combination ""=="" and ""|"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return true == true ^ true
+", False, @"Error 2009 in line 1 at position 26: ambiguous operator combination ""=="" and ""^"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return true == (true & true)
+", "true", "Ошибок нет")]
+	[DataRow(@"return true == (true | true)
+", "true", "Ошибок нет")]
+	[DataRow(@"return true == (true ^ true)
+", False, "Ошибок нет")]
+	[DataRow(@"return (true & true) == true
+", "true", "Ошибок нет")]
+	[DataRow(@"return (true | true) == true
+", "true", "Ошибок нет")]
+	[DataRow(@"return (true ^ true) == true
+", False, "Ошибок нет")]
+	[DataRow(@"return (true == true) & true
+", "true", "Ошибок нет")]
+	[DataRow(@"return (true == true) | true
+", "true", "Ошибок нет")]
+	[DataRow(@"return (true == true) ^ true
+", False, "Ошибок нет")]
+	[DataRow(@"return true & (true == true)
+", "true", "Ошибок нет")]
+	[DataRow(@"return true | (true == true)
+", "true", "Ошибок нет")]
+	[DataRow(@"return true ^ (true == true)
+", False, "Ошибок нет")]
+	[DataRow(@"return true & true != true
+", "true", @"Error 2009 in line 1 at position 19: ambiguous operator combination ""!="" and ""&"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return true | true != true
+", "true", @"Error 2009 in line 1 at position 19: ambiguous operator combination ""!="" and ""|"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return true ^ true != true
+", "true", @"Error 2009 in line 1 at position 19: ambiguous operator combination ""!="" and ""^"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return true != true & true
+", "true", @"Error 2009 in line 1 at position 26: ambiguous operator combination ""!="" and ""&"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return true != true | true
+", "true", @"Error 2009 in line 1 at position 26: ambiguous operator combination ""!="" and ""|"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return true != true ^ true
+", "true", @"Error 2009 in line 1 at position 26: ambiguous operator combination ""!="" and ""^"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return true != (true & true)
+", False, "Ошибок нет")]
+	[DataRow(@"return true != (true | true)
+", False, "Ошибок нет")]
+	[DataRow(@"return true != (true ^ true)
+", "true", "Ошибок нет")]
+	[DataRow(@"return (true & true) != true
+", False, "Ошибок нет")]
+	[DataRow(@"return (true | true) != true
+", False, "Ошибок нет")]
+	[DataRow(@"return (true ^ true) != true
+", "true", "Ошибок нет")]
+	[DataRow(@"return (true != true) & true
+", False, "Ошибок нет")]
+	[DataRow(@"return (true != true) | true
+", "true", "Ошибок нет")]
+	[DataRow(@"return (true != true) ^ true
+", "true", "Ошибок нет")]
+	[DataRow(@"return true & (true != true)
+", False, "Ошибок нет")]
+	[DataRow(@"return true | (true != true)
+", "true", "Ошибок нет")]
+	[DataRow(@"return true ^ (true != true)
+", "true", "Ошибок нет")]
+	[DataRow(@"return 1 & 1 >= 1
+", False, @"Error 2009 in line 1 at position 13: ambiguous operator combination "">="" and ""&"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 | 1 >= 1
+", False, @"Error 2009 in line 1 at position 13: ambiguous operator combination "">="" and ""|"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 ^ 1 >= 1
+", False, @"Error 2009 in line 1 at position 13: ambiguous operator combination "">="" and ""^"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 >= 1 & 1
+", "true", @"Error 2009 in line 1 at position 9: ambiguous operator combination "">="" and ""&"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 >= 1 | 1
+", "true", @"Error 2009 in line 1 at position 9: ambiguous operator combination "">="" and ""|"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 >= 1 ^ 1
+", "true", @"Error 2009 in line 1 at position 9: ambiguous operator combination "">="" and ""^"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 >= (1 & 1)
+", "true", "Ошибок нет")]
+	[DataRow(@"return 1 >= (1 | 1)
+", "true", "Ошибок нет")]
+	[DataRow(@"return 1 >= (1 ^ 1)
+", "true", "Ошибок нет")]
+	[DataRow(@"return (1 & 1) >= 1
+", "true", "Ошибок нет")]
+	[DataRow(@"return (1 | 1) >= 1
+", "true", "Ошибок нет")]
+	[DataRow(@"return (1 ^ 1) >= 1
+", False, "Ошибок нет")]
+	[DataRow(@"return (1 >= 1) & 1
+", "1", "Ошибок нет")]
+	[DataRow(@"return (1 >= 1) | 1
+", "1", "Ошибок нет")]
+	[DataRow(@"return (1 >= 1) ^ 1
+", "0", "Ошибок нет")]
+	[DataRow(@"return 1 & (1 >= 1)
+", "1", "Ошибок нет")]
+	[DataRow(@"return 1 | (1 >= 1)
+", "1", "Ошибок нет")]
+	[DataRow(@"return 1 ^ (1 >= 1)
+", "0", "Ошибок нет")]
+	[DataRow(@"return 1 & 1 <= 1
+", "true", @"Error 2009 in line 1 at position 13: ambiguous operator combination ""<="" and ""&"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 | 1 <= 1
+", "true", @"Error 2009 in line 1 at position 13: ambiguous operator combination ""<="" and ""|"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 ^ 1 <= 1
+", "true", @"Error 2009 in line 1 at position 13: ambiguous operator combination ""<="" and ""^"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 <= 1 & 1
+", False, @"Error 2009 in line 1 at position 9: ambiguous operator combination ""<="" and ""&"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 <= 1 | 1
+", False, @"Error 2009 in line 1 at position 9: ambiguous operator combination ""<="" and ""|"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 <= 1 ^ 1
+", False, @"Error 2009 in line 1 at position 9: ambiguous operator combination ""<="" and ""^"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 <= (1 & 1)
+", "true", "Ошибок нет")]
+	[DataRow(@"return 1 <= (1 | 1)
+", "true", "Ошибок нет")]
+	[DataRow(@"return 1 <= (1 ^ 1)
+", False, "Ошибок нет")]
+	[DataRow(@"return (1 & 1) <= 1
+", "true", "Ошибок нет")]
+	[DataRow(@"return (1 | 1) <= 1
+", "true", "Ошибок нет")]
+	[DataRow(@"return (1 ^ 1) <= 1
+", "true", "Ошибок нет")]
+	[DataRow(@"return (1 <= 1) & 1
+", "1", "Ошибок нет")]
+	[DataRow(@"return (1 <= 1) | 1
+", "1", "Ошибок нет")]
+	[DataRow(@"return (1 <= 1) ^ 1
+", "0", "Ошибок нет")]
+	[DataRow(@"return 1 & (1 <= 1)
+", "1", "Ошибок нет")]
+	[DataRow(@"return 1 | (1 <= 1)
+", "1", "Ошибок нет")]
+	[DataRow(@"return 1 ^ (1 <= 1)
+", "0", "Ошибок нет")]
+	[DataRow(@"return 1 & 1 > 1
+", False, @"Error 2009 in line 1 at position 13: ambiguous operator combination "">"" and ""&"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 | 1 > 1
+", False, @"Error 2009 in line 1 at position 13: ambiguous operator combination "">"" and ""|"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 ^ 1 > 1
+", False, @"Error 2009 in line 1 at position 13: ambiguous operator combination "">"" and ""^"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 > 1 & 1
+", "true", @"Error 2009 in line 1 at position 9: ambiguous operator combination "">"" and ""&"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 > 1 | 1
+", "true", @"Error 2009 in line 1 at position 9: ambiguous operator combination "">"" and ""|"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 > 1 ^ 1
+", "true", @"Error 2009 in line 1 at position 9: ambiguous operator combination "">"" and ""^"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 > (1 & 1)
+", False, "Ошибок нет")]
+	[DataRow(@"return 1 > (1 | 1)
+", False, "Ошибок нет")]
+	[DataRow(@"return 1 > (1 ^ 1)
+", "true", "Ошибок нет")]
+	[DataRow(@"return (1 & 1) > 1
+", False, "Ошибок нет")]
+	[DataRow(@"return (1 | 1) > 1
+", False, "Ошибок нет")]
+	[DataRow(@"return (1 ^ 1) > 1
+", False, "Ошибок нет")]
+	[DataRow(@"return (1 > 1) & 1
+", "0", "Ошибок нет")]
+	[DataRow(@"return (1 > 1) | 1
+", "1", "Ошибок нет")]
+	[DataRow(@"return (1 > 1) ^ 1
+", "1", "Ошибок нет")]
+	[DataRow(@"return 1 & (1 > 1)
+", "0", "Ошибок нет")]
+	[DataRow(@"return 1 | (1 > 1)
+", "1", "Ошибок нет")]
+	[DataRow(@"return 1 ^ (1 > 1)
+", "1", "Ошибок нет")]
+	[DataRow(@"return 1 & 1 < 1
+", "true", @"Error 2009 in line 1 at position 13: ambiguous operator combination ""<"" and ""&"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 | 1 < 1
+", "true", @"Error 2009 in line 1 at position 13: ambiguous operator combination ""<"" and ""|"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 ^ 1 < 1
+", "true", @"Error 2009 in line 1 at position 13: ambiguous operator combination ""<"" and ""^"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 < 1 & 1
+", False, @"Error 2009 in line 1 at position 9: ambiguous operator combination ""<"" and ""&"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 < 1 | 1
+", False, @"Error 2009 in line 1 at position 9: ambiguous operator combination ""<"" and ""|"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 < 1 ^ 1
+", False, @"Error 2009 in line 1 at position 9: ambiguous operator combination ""<"" and ""^"" detected - use parentheses for clarification
+")]
+	[DataRow(@"return 1 < (1 & 1)
+", False, "Ошибок нет")]
+	[DataRow(@"return 1 < (1 | 1)
+", False, "Ошибок нет")]
+	[DataRow(@"return 1 < (1 ^ 1)
+", False, "Ошибок нет")]
+	[DataRow(@"return (1 & 1) < 1
+", False, "Ошибок нет")]
+	[DataRow(@"return (1 | 1) < 1
+", False, "Ошибок нет")]
+	[DataRow(@"return (1 ^ 1) < 1
+", "true", "Ошибок нет")]
+	[DataRow(@"return (1 < 1) & 1
+", "0", "Ошибок нет")]
+	[DataRow(@"return (1 < 1) | 1
+", "1", "Ошибок нет")]
+	[DataRow(@"return (1 < 1) ^ 1
+", "1", "Ошибок нет")]
+	[DataRow(@"return 1 & (1 < 1)
+", "0", "Ошибок нет")]
+	[DataRow(@"return 1 | (1 < 1)
+", "1", "Ошибок нет")]
+	[DataRow(@"return 1 ^ (1 < 1)
+", "1", "Ошибок нет")]
+	[DataRow(@"if (1 == 1)
+	1
+else if (2 == 2)
+	2
+", NullString, "Ошибок нет")]
+	[DataRow(@"if (1 == 1)
+else if (2 == 2)
+	2
+", NullString, @"Wreck 9022 in line 2 at position 0: either condition without the core or ""else"" without the ""if"" detected
+")]
+	[DataRow(@"var n = 5
+return 1 << n + 3
+", "256", @"Warning 801F in line 2 at position 9: the operator combination ""<<"" and ""+"" may work not as intended - consider using parentheses for clarification
+")]
+	[DataRow(@"var n = 5
+return 1 + 3 << n
+", "128", @"Warning 801F in line 2 at position 13: the operator combination ""<<"" and ""+"" may work not as intended - consider using parentheses for clarification
+")]
+	[DataRow(@"var x = 5
+return ++x
+", "5", "Error 2039 in line 2 at position 7: the prefix increment/decrement operators (\"++x\") were removed from Unvariable"
+		+ " because of their obscurity and ability to produce the \"dirty\" code;"
+		+ " use either the postfix increment/decrement operators (\"x++\")"
+		+ " or the composite assignment operators (\"x += 1\")\r\n")]
+	[DataRow(@"var x = 5
+return --x
+", "5", "Error 2039 in line 2 at position 7: the prefix increment/decrement operators (\"++x\") were removed from Unvariable"
+		+ " because of their obscurity and ability to produce the \"dirty\" code;"
+		+ " use either the postfix increment/decrement operators (\"x++\")"
+		+ " or the composite assignment operators (\"x += 1\")\r\n")]
+	[DataRow("""
+		var s = /"var s = /""\;
+		return s.Insert(10, s) + Q();"\;
+		return s.Insert(10, s) + Q();
+		""",
+"""
+		/"var s = /"var s = /""\;
+		return s.Insert(10, s) + Q();"\;
+		return s.Insert(10, s) + Q();var s = /"var s = /""\;
+		return s.Insert(10, s) + Q();"\;
+		return s.Insert(10, s) + Q();"\
+		""",
+			"Ошибок нет")]
+	[DataRow(@"int x=null
+return x*1
+", "0", "Ошибок нет")]
+	[DataRow(@"return куегкт
+", NullString, @"Error 4001 in line 1 at position 7: the identifier ""куегкт"" is not defined in this location
+")]
+	[DataRow("""
+real Function D(real[3] abc)
+{
+	return abc[2] * abc[2] - 4 * abc[1] * abc[3]
+}
+string Function DecomposeSquareTrinomial(real[3] abc)
+{
+	if (abc[1] == 0)
+		return "Это не квадратный трехчлен"
+	var d = D(abc)
+	string first
+	first = abc[1] switch
+	{
+		1 => "",
+		-1 => "-",
+		_ => abc[1] + "",
+	}
+	if (d < 0)
+		return "Неразложимо"
+	else if (d == 0)
+		return first + Format(abc[2] / (2 * abc[1])) + '²'
+	else
+	{
+		var sqrtOfD = Sqrt(d)
+		return first + Format((abc[2] + sqrtOfD) / (2 * abc[1])) + Format((abc[2] - sqrtOfD) / (2 * abc[1]))
+	}
+}
+string Function Format(real n)
+{
+	if (n == 0)
+		return "x"
+	else if (n < 0)
+		return "(x - " + (-n) + ")"
+	else
+		return "(x + " + n + ")"
+}
+var a1 = DecomposeSquareTrinomial((3, 9, -30))
+var a2 = DecomposeSquareTrinomial((1, 16, 64))
+var a3 = DecomposeSquareTrinomial((-1, -1, -10))
+var a4 = DecomposeSquareTrinomial((0, 11, 5))
+var a5 = DecomposeSquareTrinomial((-1, 0, 0))
+var a6 = DecomposeSquareTrinomial((2, -11, 0))
+return (a1, a2, a3, a4, a5, a6)
+
+""", """("3(x + 5)(x - 2)", "(x + 8)²", "Неразложимо", "Это не квадратный трехчлен", "-x²", "2x(x - 5.5)")""", "Ошибок нет")]
+	public void Test(string Key, string TargetResult, string TargetErrors)
+	{
+		CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+		CodeStyleRules.TestEnvironment = true;
+		TestInternal(Key, TargetResult, TargetErrors);
+		Assert.ThrowsExactly<FormatException>(() => throw new FormatException());
+	}
+
+	private static void TestInternal(string Key, string TargetResult, string TargetErrors)
+	{
+		String result;
+		if ((result = ExecuteProgram(Key, [], out var errors)) == TargetResult
+			&& (TargetErrors is null || errors == TargetErrors))
+			return;
+		String message = "Error: @\"" + Key.Replace("\"", "\"\"") + "\"";
+		if (result != TargetResult)
+		{
+			var cpl = result.AsSpan().CommonPrefixLength(TargetResult);
+			var split = TargetResult[..cpl].Split("\r\n");
+			var line = split.Length;
+			var position = split.Length == 0 ? 0 : split[^1].Length;
+			message.AddRange(" returned @\"" + result.Replace("\"", "\"\"") + "\" instead of @\""
+				+ TargetResult.Replace("\"", "\"\"") + "\" (difference in line " + line + " at position " + position + ")");
+		}
+		if (TargetErrors is not null && errors != TargetErrors)
+		{
+			var cpl = errors.AsSpan().CommonPrefixLength(TargetErrors);
+			var split = TargetErrors[..cpl].Split("\r\n");
+			var line = split.Length + 1;
+			var position = split.Length == 0 ? 0 : split[^1].Length;
+			message.AddRange(" and produced errors @\"" + errors.Replace("\"", "\"\"")
+				+ "\" instead of @\"" + TargetErrors.Replace("\"", "\"\"")
+				+ "\" (difference in line " + line + " at position " + position + ")");
+		}
+		message.AddRange("!");
+		throw new Exception(message.ToString());
+	}
+}
+
+[TestClass]
+public class FuncDictionaryTests
+{
+	[TestMethod]
+	public void ComplexTest()
+	{
+		Random random = new(1234567890);
+		Random random2 = new(1234567890);
+		Random actionsRandom = new(1234567890);
+		var counter = 0;
+	l1:
+		var arr = RedStarLinq.FillArray(random.Next(1, 100), _ => (Key: random.Next(100), Value: (Func<int, int>)(key => (int)Round(Sin(key) * 1000))));
+		var arr2 = RedStarLinq.FillArray(random2.Next(1, 100), _ => (Key: random2.Next(100), Value: (Func<int, int>)(key => (int)Round(Sin(key) * 1000))));
+		FuncDictionary<int, int> dic = new(new(arr2), []);
+		var dic2 = E.ToDictionary(arr.RemoveDoubles(x => x.Key), x => x.Key, x => x.Value);
+		var actions = new[] { () =>
+		{
+			var (index, n) = (random.Next(100), random.Next(100));
+			_ = (random2.Next(100), random2.Next(100));
+			switch (actionsRandom.Next(3))
+			{
+				case 0:
+				if (dic.TryAdd(index, n))
+					dic2.Add(index, key => n);
+				break;
+				case 1:
+				if (dic.TryAdd(index, key => n))
+					dic2.Add(index, key => n);
+				break;
+				case 2:
+				if (dic2.Count == 0)
+					return;
+				index = dic2.Keys.ToList().Random(actionsRandom);
+				n = dic2[index](index);
+				dic.Remove(index);
+				dic.Add(key => key == index, key => n);
+				break;
+				default:
+					throw new InvalidOperationException();
+			}
+			Assert.HasCount(dic2.Count, dic);
+			Assert.IsTrue(dic2.All(x => dic.TryGetValue(x.Key, out var value) && value.Equals(x.Value(x.Key))));
+		}, () =>
+		{
+			if (dic.Length == 0)
+				return;
+			var (index, n) = (random.Next(100), random.Next(100));
+			_ = (random2.Next(100), random2.Next(100));
+			dic[index] = n;
+			dic2[index] = key => n;
+			Assert.HasCount(dic2.Count, dic);
+			Assert.IsTrue(dic2.All(x => dic.TryGetValue(x.Key, out var value) && value.Equals(x.Value(x.Key))));
+		}, () =>
+		{
+			if (dic.Length == 0)
+				return;
+			if (actionsRandom.Next(25) == 0)
+			{
+				dic.Clear();
+				dic2.Clear();
+			}
+			else
+			{
+				var (n, _) = (random.Next(100), random.Next(100));
+				_ = (random2.Next(100), random2.Next(100));
+				var b = dic.TryGetValue(n, out _);
+				if (!b)
+					return;
+				dic.Remove(n);
+				dic2.Remove(n);
+			}
+			Assert.HasCount(dic2.Count, dic);
+			Assert.IsTrue(dic2.All(x => dic.TryGetValue(x.Key, out var value) && value.Equals(x.Value(x.Key))));
+		} };
+		for (var i = 0; i < 1000; i++)
+			actions.Random(actionsRandom)();
+		if (counter++ < 1000)
+			goto l1;
+	}
+}
+
+[TestClass]
+public class UtilityFunctionTests
+{
+	private readonly Random random = new(1234567890);
+
+	[TestMethod]
+	public void TestIsPrime()
+	{
+		for (var i = 0; i <= 10; i++)
+		{
+			var a = NStarUtilityFunctions.IsPrime(i);
+			var b = ((MpzT)i).IsProbablyPrimeRabinMiller(100);
+			Assert.AreEqual(b, a);
+		}
+		for (var i = 0; i < 10000; i++)
+		{
+			var n = random.Next();
+			var a = NStarUtilityFunctions.IsPrime(n);
+			var b = ((MpzT)n).IsProbablyPrimeRabinMiller(100);
+			Assert.AreEqual(b, a);
+		}
+	}
+}
