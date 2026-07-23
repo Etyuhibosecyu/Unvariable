@@ -11,13 +11,20 @@ public record struct MethodParameter(String Type, String Name, List<String> Extr
 public record struct ExtendedMethodParameter(NStarType Type, String Name, ParameterAttributes Attributes, String DefaultValue);
 public record struct FunctionOverload(List<String> ExtraTypes, String ReturnType, List<String> ReturnExtraTypes, FunctionAttributes Attributes, MethodParameters Parameters);
 public record struct ExtendedMethodOverload(ExtendedRestrictions Restrictions, NStarType ReturnNStarType, FunctionAttributes Attributes, ExtendedMethodParameters Parameters);
-public record struct UserDefinedMethodOverload(String RealName, ExtendedRestrictions Restrictions, NStarType ReturnNStarType, FunctionAttributes Attributes, ExtendedMethodParameters Parameters);
-
-public sealed class VariablesBlock<T>(IList<T> main, IList<bool> isNull)
+public record struct UserDefinedMethodOverload(String RealName, ExtendedRestrictions Restrictions, NStarType ReturnNStarType, FunctionAttributes Attributes, ExtendedMethodParameters Parameters, TreeBranch? Location)
 {
-	public IList<T> Main = main;
-	public IList<bool> IsNull = isNull;
+	public readonly bool Equals(UserDefinedMethodOverload overload) =>
+		RealName.Equals(overload.RealName)
+		&& Restrictions.Length == overload.Restrictions.Length
+		&& Restrictions.Combine(overload.Restrictions).All(x => x.Item1.Equals(x.Item2))
+		&& ReturnNStarType.Equals(overload.ReturnNStarType) && Attributes == overload.Attributes
+		&& Restrictions.Length == overload.Restrictions.Length
+		&& Parameters.Length == overload.Parameters.Length
+		&& Parameters.Combine(overload.Parameters).All(x => x.Item1.Equals(x.Item2));
+	public override readonly int GetHashCode() => HashCode.Combine(RealName, Restrictions, ReturnNStarType, Attributes, Parameters);
 }
+
+public record struct ConstructorOverload(ConstructorAttributes Attributes, ExtendedMethodParameters Parameters, ListHashSet<int> UnsetRequiredProperties, TreeBranch? Location);
 
 public class TypeSortedList<T> : SortedDictionary<BlockStack, T>
 {
@@ -41,9 +48,6 @@ public class LexemGroup : List<(BlockStack Container, String Name, int Start, in
 {
 }
 public class BlocksToJump : List<(BlockStack Container, String Type, String Name, int Start, int End)>
-{
-}
-public class ParameterValues : List<(BlockStack Container, String Name, int ParameterIndex, int Start, int End)>
 {
 }
 public class ExtendedTypesCollection(G.IComparer<(BlockStack Container, String Type)> comparer) : SortedDictionary<(BlockStack Container, String Type), (ExtendedRestrictions Restrictions, TypeAttributes Attributes)>(comparer)
@@ -102,10 +106,10 @@ public class UserDefinedMethodOverloads : List<UserDefinedMethodOverload>
 public class UserDefinedMethods : Dictionary<String, UserDefinedMethodOverloads>
 {
 }
-public class ConstructorOverloads : List<(ConstructorAttributes Attributes, ExtendedMethodParameters Parameters, ListHashSet<int> UnsetRequiredProperties)>
+public class ConstructorOverloads : List<ConstructorOverload>
 {
 	public ConstructorOverloads() : base() { }
-	public ConstructorOverloads(G.IEnumerable<(ConstructorAttributes Attributes, ExtendedMethodParameters Parameters, ListHashSet<int> UnsetRequiredProperties)> collection) : base(collection) { }
+	public ConstructorOverloads(G.IEnumerable<ConstructorOverload> collection) : base(collection) { }
 }
 public class UnaryOperatorOverloads : List<(bool Postfix, NStarType ReturnNStarType, NStarType OpdNStarType)>
 {
@@ -137,43 +141,43 @@ public class OutdatedMethods : SortedDictionary<String, OutdatedMethodOverloads>
 
 public interface IClass { }
 
-public abstract class TImitator
+public interface IImitator
 {
-	public abstract MpzT Equivalent { get; }
+	public MpzT Equivalent { get; }
 }
 
-public class TZeroImitator : TImitator
+public class TZeroImitator : IImitator
 {
-	public override MpzT Equivalent { get; } = 0;
+	public MpzT Equivalent { get; } = 0;
 }
 
-public class TOneImitator : TImitator
+public class TOneImitator : IImitator
 {
-	public override MpzT Equivalent { get; } = 1;
+	public MpzT Equivalent { get; } = 1;
 }
 
-public class TNextImitator<T> : TImitator where T : TImitator, new()
+public class TNextImitator<T> : IImitator where T : IImitator, new()
 {
 	private static readonly T _underlying = new();
-	public override MpzT Equivalent { get; } = _underlying.Equivalent + 1;
+	public MpzT Equivalent { get; } = _underlying.Equivalent + 1;
 }
 
-public class TDoubleImitator<T> : TImitator where T : TImitator, new()
+public class TDoubleImitator<T> : IImitator where T : IImitator, new()
 {
 	private static readonly T _underlying = new();
-	public override MpzT Equivalent { get; } = _underlying.Equivalent << 1;
+	public MpzT Equivalent { get; } = _underlying.Equivalent << 1;
 }
 
-public class THexImitator<T> : TImitator where T : TImitator, new()
+public class THexImitator<T> : IImitator where T : IImitator, new()
 {
 	private static readonly T _underlying = new();
-	public override MpzT Equivalent { get; } = _underlying.Equivalent << 4;
+	public MpzT Equivalent { get; } = _underlying.Equivalent << 4;
 }
 
-public class TByteImitator<T> : TImitator where T : TImitator, new()
+public class TByteImitator<T> : IImitator where T : IImitator, new()
 {
 	private static readonly T _underlying = new();
-	public override MpzT Equivalent { get; } = _underlying.Equivalent << 8;
+	public MpzT Equivalent { get; } = _underlying.Equivalent << 8;
 }
 
 public readonly struct ExtendedRestrictionEComparer : G.IEqualityComparer<ExtendedRestriction>

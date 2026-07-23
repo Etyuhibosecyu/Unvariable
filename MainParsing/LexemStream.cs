@@ -494,9 +494,9 @@ public class LexemStream
 		var properties = UserDefinedProperties.FindAll(x => x.Key.Any(y => y.Name == s));
 		foreach (var x in properties)
 			UserDefinedProperties[x.Key] = x.Value;
-		var functions = UserDefinedFunctions.FindAll(x => x.Key.Any(y => y.Name == s));
+		var functions = BuiltInMemberCollections.UserDefinedMethods.FindAll(x => x.Key.Any(y => y.Name == s));
 		foreach (var x in functions)
-			UserDefinedFunctions[x.Key] = x.Value;
+			BuiltInMemberCollections.UserDefinedMethods[x.Key] = x.Value;
 		var functionIndexes = UserDefinedFunctionIndexes.FindAll(x => x.Key.Any(y => y.Name == s));
 		foreach (var x in functionIndexes)
 			UserDefinedFunctionIndexes[x.Key] = x.Value;
@@ -603,8 +603,8 @@ public class LexemStream
 		}
 		GetFigureBracketAndSetBlock(BlockType.Function, name, attributes, () =>
 		{
-			UserDefinedFunctions.TryAdd(container, []);
-			var containerFunctions = UserDefinedFunctions[container];
+			BuiltInMemberCollections.UserDefinedMethods.TryAdd(container, []);
+			var containerFunctions = BuiltInMemberCollections.UserDefinedMethods[container];
 			if (!containerFunctions.TryGetValue(name, out var nameFunctions))
 			{
 				nameFunctions = [];
@@ -618,7 +618,7 @@ public class LexemStream
 			nameFunctions.Add(new(container.TryPeek(out var block) && block.BlockType is BlockType.Class
 				or BlockType.Struct or BlockType.Interface or BlockType.Delegate
 				? name : RandomVarName().ToNString(), [],
-				(new([new(BlockType.Primitive, "???", 1)]), NoBranches), attributes, []));
+				(new([new(BlockType.Primitive, "???", 1)]), NoBranches), attributes, [], null));
 			blocksToJump.Add((container, nameof(Function), name, blockStart, pos));
 			if (!(UserDefinedFunctionIndexes.TryGetValue(container, out var containerIndexes)
 				&& actualFunctionIndexes.TryGetValue(container, out var dic)))
@@ -688,7 +688,7 @@ public class LexemStream
 		GetFigureBracketAndSetBlock(BlockType.Constructor, "", attributes, () =>
 		{
 			UserDefinedConstructors.TryAdd(container, []);
-			UserDefinedConstructors[container].Add((attributes, [], [-1]));
+			UserDefinedConstructors[container].Add(new(attributes, [], [-1], null));
 			blocksToJump.Add((container, nameof(Constructor), "", blockStart, pos));
 			if (UserDefinedConstructorIndexes.TryGetValue(container, out var containerConstructorIndexes)
 				&& actualConstructorIndexes.TryGetValue(container, out var index))

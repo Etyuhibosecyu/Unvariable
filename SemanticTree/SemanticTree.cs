@@ -61,6 +61,8 @@ public sealed partial class SemanticTree
 	private const string DynamicCast = "(dynamic)";
 	private const string DynamicName = "dynamic";
 	private const string Internal = "internal ";
+	private const string LoopWhileNot = "loop-while!";
+	private const string Namespace = "Namespace ";
 	private const string OpeningTypeof = "typeof(";
 	private const string OutVar = ", out var ";
 	private const string Parameter = nameof(Parameter);
@@ -69,6 +71,7 @@ public sealed partial class SemanticTree
 	private const string Protected = "protected ";
 	private const string Public = "public ";
 	private const string ReturnPrefix = "return ";
+	private const string Static = "static ";
 	private const string StringConcatenation = nameof(StringConcatenation);
 	private const string UnaryAssignment = nameof(UnaryAssignment);
 	private const string VariableWay = "Variable";
@@ -78,14 +81,18 @@ public sealed partial class SemanticTree
 	private readonly List<String>? errors;
 	private bool wreckOccurred, noAddAsync = true, containsAsync;
 	private readonly String compiledClasses = [];
-	private UserDefinedMethodOverload? currentFunction;
 	private int constantsDepth, indentationUnits, unnamedIndex = 1;
 	private String returnCachePrefix = [];
-	private readonly Dictionary<String, String> prepassClasses = [];
+	private readonly List<List<String>> mutableVariables = [];
 	private readonly ListHashSet<String> nestedPrepassClasses = [];
+	private readonly Dictionary<(BlockStack, String, int), String> parsedFunctions = [];
 	private readonly Dictionary<NStarType, String> parsedTypes = [];
+	private readonly List<(String Name, UserDefinedMethodOverload Value)> parsingFunctions = [];
 	private readonly Dictionary<(NStarType, TreeBranch), (bool flowControl, String value)> parsedUserConstructors = [];
-	private readonly Dictionary<String, ListHashSet<String>> functionReferences = [];
+	private readonly Dictionary<String, String> prepassClasses = [];
+	private readonly List<TreeBranch> recursiveFunctionLocations = [];
+	private readonly ListHashSet<(String Name, UserDefinedMethodOverload Value)> recursiveFunctions = [];
+	private readonly ListHashSet<(String Name, UserDefinedMethodOverload Value)> unoptimizableFunctions = [];
 	private readonly List<Dictionary<String, String>> variableNameMapping = [[]];
 	private readonly List<Dictionary<String, (String Expr, bool Visited)>> variableExpressionMapping = [[]];
 
@@ -102,15 +109,15 @@ public sealed partial class SemanticTree
 	private static readonly ImmutableArray<string> ArithmeticExprTypes = [nameof(Expr), nameof(PMExpr), nameof(MulDivExpr),
 		StringConcatenation];
 	private static readonly ImmutableArray<string> BoolOperators = ["^^", "||", "&&", "!"];
-	private static readonly ImmutableArray<string> BranchOpeners = ["if", ElseIf, "if!", ElseIfNot, "else",
-		"loop", "loop-while", "loop-while!", WhileString, "while!", "repeat", "for"];
+	private static readonly ImmutableArray<string> BranchOpeners = ["if", "if!", ElseIf, ElseIfNot, "else",
+		"loop", LoopWhile, LoopWhileNot, WhileString, WhileNot, RepeatString, "for"];
 	private static readonly ImmutableArray<string> ExprTypesToSearchDeeper = [nameof(Expr), nameof(List), Pattern,
 		nameof(Indexes), nameof(Call), nameof(Ternary), nameof(PMExpr), nameof(MulDivExpr), StringConcatenation,
 		nameof(Assignment), DeclarationAssignment, UnaryAssignment];
 	private static readonly ImmutableArray<string> BranchesToSearchDeeper = [nameof(Parameters), "if", "if!",
-		ElseIf, ElseIfNot, "repeat", WhileString, "while!", "for", ReturnString, .. ExprTypesToSearchDeeper];
+		ElseIf, ElseIfNot, RepeatString, WhileString, WhileNot, "for", ReturnString, .. ExprTypesToSearchDeeper];
 	private static readonly ImmutableArray<string> BranchesToSearchDeeperNoReturn = [nameof(Parameters), "if", "if!", ElseIf,
-		ElseIfNot, "repeat", WhileString, "while!", "for", nameof(Expr), nameof(List), nameof(Indexes), nameof(Call),
+		ElseIfNot, RepeatString, WhileString, WhileNot, "for", nameof(Expr), nameof(List), nameof(Indexes), nameof(Call),
 		nameof(Ternary), nameof(PMExpr), nameof(MulDivExpr), StringConcatenation, nameof(Assignment),
 		DeclarationAssignment, UnaryAssignment];
 	private static readonly ImmutableArray<string> HypernameKeySequences = [UIThreadAsyncPrefix, UIThreadNonAsyncPrefix,
@@ -120,7 +127,11 @@ public sealed partial class SemanticTree
 	public SemanticTree(List<Lexem> lexems, String input, TreeBranch topBranch,
 		List<String>? errors, bool wreckOccurred)
 	{
+#pragma warning disable IDE0079 // Удалить ненужное подавление
+#pragma warning disable S3010
 		lastLexems = this.lexems = lexems;
+#pragma warning restore S3010
+#pragma warning restore IDE0079 // Удалить ненужное подавление
 		this.input = input;
 		this.topBranch = topBranch;
 		this.errors = errors;
@@ -197,9 +208,9 @@ public sealed partial class SemanticTree
 		nameof(Members) => Members,
 		nameof(Constant) => Constant,
 		"if" or ElseIf or "if!" or ElseIfNot => Condition,
-		"loop" or "loop-while" or "loop-while!" => Loop,
+		"loop" or LoopWhile or SemanticTree.LoopWhileNot => Loop,
 		WhileString => While,
-		"repeat" => Repeat,
+		RepeatString => Repeat,
 		"for" => For,
 		nameof(Declaration) => Declaration,
 		nameof(Hypername) => Hypername,
@@ -249,11 +260,11 @@ public sealed partial class SemanticTree
 				wreckOccurred = true;
 				return [];
 			}
-			else if (CreateVar(indentationUnits - lexems[x.Pos].Pos, out var indentsBalance) > 0
-				&& !(xName == "break" && lexems[x.Pos].String == "}"))
-				GenerateMessage(ref errors, 0x800D, x.Pos);
-			else if (indentsBalance < 0 && !(x.Pos != 0 && lexems[x.Pos - 1].LineN == lexems[x.Pos].LineN))
-				GenerateMessage(ref errors, 0x800E, x.Pos);
+			//else if (CreateVar(indentationUnits - lexems[x.Pos].Pos, out var indentsBalance) > 0
+			//	&& !(xName == "break" && lexems[x.Pos].String == "}"))
+			//	GenerateMessage(ref errors, 0x800D, x.Pos);
+			//else if (indentsBalance < 0 && !(x.Pos != 0 && lexems[x.Pos - 1].LineN == lexems[x.Pos].LineN))
+			//	GenerateMessage(ref errors, 0x800E, x.Pos);
 			var parsed = ParseAction(x.Name)(x, out var innerErrors);
 			if (wreckOccurred)
 			{
@@ -264,7 +275,7 @@ public sealed partial class SemanticTree
 				&& ContainsGUITypes(x))
 				WrapIntoUIThread(parsed);
 			if (branch[i].Name.AsSpan() is not (nameof(Assignment) or DeclarationAssignment)
-				&& currentFunction.HasValue && (currentFunction.Value.Attributes & FunctionAttributes.IO) == 0)
+				&& parsingFunctions.Length != 0 && (parsingFunctions[^1].Value.Attributes & FunctionAttributes.IO) == 0)
 				ReplaceVariableNames(nestedConditions, ref parsed);
 			indentationUnits = localIndentationUnits;
 			if (xName is nameof(Main) or ReturnString)
@@ -296,7 +307,7 @@ public sealed partial class SemanticTree
 			if (xName is nameof(Main) or ReturnString && x.Extra is NStarType)
 			{
 				if (i != 0 && branch[i - 1].Name.AsSpan() is "if" or "if!"
-					or "loop-while" or "loop-while!" or WhileString or "while!" or "repeat" or "for")
+					or LoopWhile or LoopWhileNot or WhileString or WhileNot or RepeatString or "for")
 					conditionReturns = true;
 				else if (i == 0 || branch[i - 1].Name == "else" && nestedConditions <= 1 && conditionReturns
 					|| branch[i - 1].Name == "loop" && nestedConditions <= 1
@@ -324,11 +335,14 @@ public sealed partial class SemanticTree
 				if ((parsed.StartsWith('(') || TryReadValue(parsed, out _))
 					&& ExprTypes.Contains(xName) && xName is not (nameof(Assignment) or DeclarationAssignment))
 					parsed.Insert(0, "_ = ");
-				if (i >= 1 && xName == nameof(Assignment) && BranchOpeners.Contains(branch[i - 1].Name.ToString()))
+				if (xName is nameof(Assignment) or DeclarationAssignment
+					&& mutableVariables.Length != 0 && mutableVariables[^1].Contains(x[^2][^1].Name.ToString()))
+					result.AddRange(parsed);
+				else if (i >= 1 && xName == nameof(Assignment) && BranchOpeners.Contains(branch[i - 1].Name.ToString()))
 					result.Add(' ');
 				else if (!(xName is nameof(Assignment) or DeclarationAssignment or nameof(Declaration)
 					|| xName == nameof(Expr) && x.Length == 1 && x[0].Name == nameof(Declaration))
-					|| !currentFunction.HasValue || (currentFunction.Value.Attributes & FunctionAttributes.IO) != 0)
+					|| parsingFunctions.Length == 0 || (parsingFunctions[^1].Value.Attributes & FunctionAttributes.IO) != 0)
 					result.AddRange(parsed);
 				if (parsed.Length != 0
 					&& parsed[^1] is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9' or '_')
@@ -340,9 +354,9 @@ public sealed partial class SemanticTree
 					&& parsed[..^1].Contains(';'))
 					result.Add('}');
 			}
-			if (i != 0 && branch[i - 1].Name.AsSpan() is "loop-while" or "loop-while!")
+			if (i != 0 && branch[i - 1].Name.AsSpan() is LoopWhile or LoopWhileNot)
 			{
-				result.AddRange(branch[i - 1].Name == "loop-while" ? "while (" : "while (!(");
+				result.AddRange(branch[i - 1].Name == LoopWhile ? "while (" : "while (!(");
 				parsed = ParseAction(branch[i - 1][0].Name)(branch[i - 1][0], out innerErrors);
 				if (parsed.Length != 0)
 				{
@@ -364,9 +378,9 @@ public sealed partial class SemanticTree
 		else if (branch.Parent is not null
 			&& branch.Parent.Name.AsSpan() is not (nameof(Constructor) or nameof(Main) or nameof(Try))
 			&& !(branch.Extra is NStarType ThisBlockNStarType && ThisBlockNStarType.Equals(NullType))
-			&& !(branch.Parent.Name == nameof(Function) && currentFunction.HasValue
-			&& currentFunction.Value.ReturnNStarType.Equals(NullType))
-			&& !branch.Parent.Name.StartsWith("Namespace "))
+			&& !(branch.Parent.Name == nameof(Function) && parsingFunctions.Length != 0
+			&& parsingFunctions[^1].Value.ReturnNStarType.Equals(NullType))
+			&& !branch.Parent.Name.StartsWith(Namespace))
 		{
 			GenerateMessage(ref errors, 0x402A, branch.Pos);
 			return branch.Length == 1 && branch.Parent is not null && branch.Parent.Name == nameof(Lambda)
@@ -385,7 +399,7 @@ public sealed partial class SemanticTree
 		{
 			var before = parsed.GetBeforeSetAfter(Key);
 			var emptyBefore = parsed.Length == 0;
-			if (emptyBefore)
+			if (emptyBefore && before.Length != 0)
 				parsed = before;
 			else
 				parsed = before.AddRange(Value.Expr).AddRange(parsed);
@@ -416,7 +430,7 @@ public sealed partial class SemanticTree
 		String result = "catch (";
 		if (branch.Length is not (2 or 3))
 		{
-			GenerateMessage(ref errors, 0x4000, branch.Pos);
+			GenerateMessage(ref errors, 0x4000, branch.Pos, 1);
 			return [];
 		}
 		result.AddRange(ParseAction(branch[0].Name)(branch[0], out var innerErrors));
@@ -463,7 +477,7 @@ public sealed partial class SemanticTree
 			result.AddRange(Public);
 		var @static = (Attributes & TypeAttributes.Static) == TypeAttributes.Static;
 		if (@static)
-			result.AddRange("static ");
+			result.AddRange(Static);
 		else if ((Attributes & TypeAttributes.Abstract) != 0)
 			result.AddRange(Abstract);
 		else if ((Attributes & TypeAttributes.Sealed) != 0)
@@ -565,7 +579,8 @@ public sealed partial class SemanticTree
 		while (parent.Parent is not null)
 		{
 			indexes.Add(parent.Parent.Elements.FindIndex(x => ReferenceEquals(parent, x)) + 1);
-			branches.Add(parent = parent.Parent);
+			parent = parent.Parent;
+			branches.Add(parent);
 		}
 		indexes.Reverse();
 		branches.Reverse();
@@ -691,16 +706,20 @@ public sealed partial class SemanticTree
 
 	private String Function(TreeBranch branch, out List<String>? errors)
 	{
-		String result = [], cacheResult = [];
 		errors = null;
 		var container = branch.Container;
 		var name = branch[0].Name;
 		var start = branch.Pos;
 		var index = UserDefinedFunctionIndexes[container][start];
-		var t = UserDefinedFunctions[branch.Container][name][index];
-		var (_, _, ReturnNStarType, Attributes, Parameters) = UserDefinedFunctions[branch.Container][name][index];
+		var t = BuiltInMemberCollections.UserDefinedMethods[branch.Container][name][index];
+		if (parsedFunctions.TryGetValue((branch.Container, name, index), out var result))
+			return result;
+		result = [];
+		String cacheResult = [];
+		var (_, _, ReturnNStarType, Attributes, Parameters, _)
+			= BuiltInMemberCollections.UserDefinedMethods[branch.Container][name][index];
 		if ((Attributes & FunctionAttributes.Wrong) != 0 || name.StartsWith('?'))
-			return "";
+			return parsedFunctions[(branch.Container, name, index)] = [];
 		if ((Attributes & FunctionAttributes.Private) != 0)
 			result.AddRange(Private);
 		if ((Attributes & FunctionAttributes.Protected) != 0)
@@ -714,7 +733,7 @@ public sealed partial class SemanticTree
 			& (FunctionAttributes.Private | FunctionAttributes.Protected | FunctionAttributes.Internal)) == 0)
 			result.AddRange(Public);
 		if ((Attributes & FunctionAttributes.Static) != 0)
-			result.AddRange("static ");
+			result.AddRange(Static);
 		else if (container.TryPeek(out var block) && block.BlockType == BlockType.Struct) { }
 		else if ((Attributes & FunctionAttributes.New) == FunctionAttributes.Abstract)
 		{
@@ -722,7 +741,7 @@ public sealed partial class SemanticTree
 				&& (userDefinedType.Attributes & TypeAttributes.Abstract) == 0)
 			{
 				GenerateMessage(ref errors, 0x400A, branch.Pos);
-				return [];
+				return parsedFunctions[(branch.Container, name, index)] = [];
 			}
 			result.AddRange(Abstract);
 		}
@@ -779,13 +798,12 @@ public sealed partial class SemanticTree
 		var cacheVarName = RandomVarName();
 		cacheResult.AddRange(cacheVarName).AddRange(" = new();");
 		if ((Attributes & FunctionAttributes.New) == FunctionAttributes.Abstract)
-			return result.Add(';');
+			return parsedFunctions[(branch.Container, name, index)] = result.Add(';');
 		if (!ReturnNStarType.Equals(NullType) && (Attributes & FunctionAttributes.IO) == 0)
 			result.Insert(0, cacheResult);
 		result.Add('{');
 		AddRange(ref errors, parametersErrors);
-		var localCurrentFunction = currentFunction;
-		currentFunction = t;
+		parsingFunctions.Add((name, t));
 		if (branch.Length == 4)
 		{
 			var localReturnCachePrefix = returnCachePrefix;
@@ -805,7 +823,18 @@ public sealed partial class SemanticTree
 			noAddAsync = !asyncAdded;
 			var localContainsAsync = containsAsync;
 			containsAsync = false;
-			result.AddRange(ParseAction(branch[3].Name)(branch[3], out var coreErrors));
+			var parsed = ParseAction(branch[3].Name)(branch[3], out var coreErrors);
+			AddRange(ref errors, coreErrors);
+			if (recursiveFunctions.IndexOf(parsingFunctions[^1]) is var recursiveIndex
+				&& recursiveIndex >= 0 && recursiveIndex < recursiveFunctionLocations.Length
+				&& !unoptimizableFunctions.Contains(parsingFunctions[^1]))
+			{
+				mutableVariables.Add([]);
+				if (OptimizeRecursion(branch, recursiveIndex, Parameters, ref errors))
+					parsed = ParseAction(branch[3].Name)(branch[3], out _);
+				mutableVariables.RemoveAt(^1);
+			}
+			result.AddRange(parsed);
 			if (localContainsAsync && !asyncAdded)
 				result.Insert(asyncInsertionPos, AsyncPrefix);
 			containsAsync = localContainsAsync;
@@ -813,11 +842,175 @@ public sealed partial class SemanticTree
 			indentationUnits = localIndentationUnits;
 			returnCachePrefix = localReturnCachePrefix;
 			Parameters.ForEach(x => variableNameMapping[^1].Remove(x.Name));
-			AddRange(ref errors, coreErrors);
 		}
 		result.Add('}');
-		currentFunction = localCurrentFunction;
-		return result;
+		parsingFunctions.RemoveAt(^1);
+		return parsedFunctions[(branch.Container, name, index)] = result;
+	}
+
+	private bool OptimizeRecursion(TreeBranch branch, int recursiveIndex, ExtendedMethodParameters parameters,
+		ref List<String>? errors)
+	{
+		TreeBranch declaration = new(nameof(Declaration), branch[3].Pos, branch[3].Container);
+		declaration.Add(new("type", branch[3].Pos, branch[3].Container) { Extra = IntType });
+		String counterName = new(RandomVarName());
+		mutableVariables[^1].Add(counterName);
+		declaration.Add(new(counterName, branch[3].Pos, branch[3].Container) { Extra = IntType });
+		TreeBranch init = new("0n", branch[3].Pos, branch[3].Container) { Extra = IntType };
+		TreeBranch assignment = new(nameof(Assignment), [init, declaration, new("=", branch[3].Pos, branch[3].Container)]);
+		TreeBranch newBranch = new(nameof(Main), assignment);
+		List<String> newParameterNames = [], parameterListNames = [];
+		foreach (var param in parameters)
+		{
+			mutableVariables[^1].Add(param.Name);
+			declaration = new(nameof(Declaration), branch[3].Pos, branch[3].Container);
+			declaration.Add(new("type", branch[3].Pos, branch[3].Container) { Extra = param.Type });
+			newParameterNames.Add(new(RandomVarName()));
+			mutableVariables[^1].Add(newParameterNames[^1]);
+			declaration.Add(new(newParameterNames[^1], branch[3].Pos, branch[3].Container) { Extra = param.Type });
+			init = new(nameof(Hypername), new(param.Name, branch[3].Pos, branch[3].Container));
+			assignment = new(nameof(DeclarationAssignment), [init, declaration, new("=", branch[3].Pos, branch[3].Container)]);
+			newBranch.Add(assignment);
+			TreeBranch typeBranch = new("type", branch[3].Pos, branch[3].Container) { Extra = param.Type };
+			NStarType ListNStarType = new(ListBlockStack, new() { typeBranch });
+			declaration = new(nameof(Declaration), branch[3].Pos, branch[3].Container);
+			declaration.Add(new("type", branch[3].Pos, branch[3].Container) { Extra = ListNStarType });
+			parameterListNames.Add(new(RandomVarName()));
+			mutableVariables[^1].Add(parameterListNames[^1]);
+			declaration.Add(new(parameterListNames[^1], branch[3].Pos, branch[3].Container) { Extra = ListNStarType });
+			init = new(nameof(Hypername), new(param.Name, branch[3].Pos, branch[3].Container));
+			assignment = new(nameof(DeclarationAssignment), [init, declaration, new("=", branch[3].Pos, branch[3].Container)]);
+			newBranch.Add(assignment);
+		}
+		var ReturnNStarType = parsingFunctions[^1].Value.ReturnNStarType;
+		declaration = new(nameof(Declaration), branch[3].Pos, branch[3].Container);
+		declaration.Add(new("type", branch[3].Pos, branch[3].Container) { Extra = ReturnNStarType });
+		String resultName = new(RandomVarName());
+		mutableVariables[^1].Add(resultName);
+		declaration.Add(new(resultName, branch[3].Pos, branch[3].Container) { Extra = ReturnNStarType });
+		init = new("null", branch[3].Pos, branch[3].Container);
+		assignment = new(nameof(DeclarationAssignment), [init, declaration, new("=", branch[3].Pos, branch[3].Container)]);
+		newBranch.Add(assignment);
+		newBranch.Add(new(WhileString, new("true", branch[3].Pos, branch[3].Container) { Extra = BoolType }));
+		var callBranch = recursiveFunctionLocations[recursiveIndex];
+		if (!(callBranch.Name == nameof(Hypername) && callBranch.Length == 2
+			&& callBranch[0].Name.Replace(" (function)", "") == parsingFunctions[^1].Name
+			&& callBranch[1].Name == nameof(Call) && callBranch[1].Length == parameters.Length)
+			&& parameters.Length != 0 && (parameters[^1].Attributes & ParameterAttributes.Params) != ParameterAttributes.Params)
+		{
+			GenerateMessage(ref errors, 0x8020, callBranch[1].EndPos);
+			return false;
+		}
+		var lockBranch = callBranch;
+		while (lockBranch.Parent is not null && !ReferenceEquals(lockBranch.Parent, branch[3]))
+			lockBranch = lockBranch.Parent;
+		if (!(ReferenceEquals(lockBranch.Parent, branch[3]) && lockBranch.Name != nameof(Main)
+			&& !BranchOpeners.Contains(lockBranch.Name.ToString())))
+		{
+			GenerateMessage(ref errors, 0x8021, callBranch.Pos);
+			return false;
+		}
+		var lockIndex = branch[3].Elements.FindIndex(x => ReferenceEquals(x, lockBranch));
+		var beforeLock = branch[3].GetRange(0, lockIndex);
+		if (beforeLock.Length != 0 && BranchOpeners.Contains(beforeLock[^1].Name.ToString()))
+		{
+			GenerateMessage(ref errors, 0x8021, callBranch.Pos);
+			return false;
+		}
+		TreeBranch firstLoop = new(nameof(Main), beforeLock);
+		ReplaceExitPoints(firstLoop);
+		for (var i = 0; i < parameters.Length; i++)
+		{
+			TreeBranch variable = new(newParameterNames[i], callBranch.Pos, callBranch.Container);
+			variable = new(nameof(Hypername), variable);
+			TreeBranch equalSign = new("=", callBranch.Pos, callBranch.Container);
+			firstLoop.Add(new(nameof(Assignment), [callBranch[1][i], variable, equalSign]));
+			TreeBranch call = new(nameof(Call), variable);
+			TreeBranch add = new(nameof(Hypername), [new(nameof(add.Add), callBranch.Pos, callBranch.Container), call]);
+			TreeBranch list = new(parameterListNames[i], callBranch.Pos, callBranch.Container);
+			list = new(nameof(Hypername), list);
+			TreeBranch full = new(nameof(Hypername), [list, new(".", callBranch.Pos, callBranch.Container)]);
+			full.Add(add);
+			firstLoop.Add(full);
+		}
+		for (var i = 0; i < parameters.Length; i++)
+		{
+			TreeBranch variable = new(parameters[i].Name, callBranch.Pos, callBranch.Container);
+			variable = new(nameof(Hypername), variable);
+			TreeBranch newValue = new(newParameterNames[i], callBranch.Pos, callBranch.Container);
+			newValue = new(nameof(Hypername), newValue);
+			TreeBranch equalSign = new("=", callBranch.Pos, callBranch.Container);
+			firstLoop.Add(new(nameof(Assignment), [newValue, variable, equalSign]));
+		}
+		TreeBranch counter = new(nameof(Hypername), new(counterName, branch[3].Pos, branch[3].Container));
+		TreeBranch increment = new("++", branch[3].Pos, branch[3].Container);
+		increment = new(nameof(UnaryAssignment), [counter, increment]);
+		firstLoop.Add(increment);
+		newBranch.Add(firstLoop);
+		newBranch.Add(new(RepeatString, new(nameof(Hypername), new(counterName, branch[3].Pos, branch[3].Container))));
+		var afterLock = branch[3].Elements.GetRange(lockIndex);
+		TreeBranch secondLoop = new(nameof(Main), afterLock);
+		ReplaceCall(secondLoop);
+		counter = new(nameof(Hypername), new(counterName, branch[3].Pos, branch[3].Container));
+		TreeBranch decrement = new("--", branch[3].Pos, branch[3].Container);
+		decrement = new(nameof(UnaryAssignment), [counter, decrement]);
+		secondLoop.Add(decrement);
+		newBranch.Add(secondLoop);
+		TreeBranch resultBranch = new(nameof(Hypername), new(resultName, branch[3].EndPos - 1, branch[3].Container));
+		newBranch.Add(new(ReturnString, new(nameof(Expr), resultBranch)));
+		branch[3] = newBranch;
+		return true;
+		void ReplaceExitPoints(TreeBranch branch)
+		{
+			for (var i = 0; i < branch.Length; i++)
+			{
+				if (branch[i].Name == nameof(Main))
+				{
+					ReplaceExitPoints(branch[i]);
+					continue;
+				}
+				else if (branch[i].Name != ReturnString)
+					continue;
+				TreeBranch variable = new(nameof(Hypername), new(resultName, branch.Pos, branch.Container));
+				TreeBranch equalSign = new("=", branch.Pos, branch.Container);
+				TreeBranch assignment = new(nameof(Assignment), [branch[i][0], variable, equalSign]);
+				TreeBranch @break = new("break", branch.EndPos - 1, branch.Container);
+				branch[i] = new(nameof(Main), [assignment, @break]);
+			}
+		}
+		void ReplaceCall(TreeBranch branch)
+		{
+			for (var i = 0; i < branch.Length; i++)
+			{
+				if (branch[i].Name == ReturnString)
+				{
+					ReplaceCall(branch[i][0]);
+					TreeBranch resultBranch = new(nameof(Hypername), new(resultName, callBranch.Pos, callBranch.Container));
+					TreeBranch equalSign = new("=", branch.Pos, branch.Container);
+					branch[i] = new(nameof(Assignment), [branch[i][0], resultBranch, equalSign]);
+					continue;
+				}
+				else if (ReferenceEquals(branch[i], callBranch))
+				{
+					branch[i] = new(nameof(Hypername), new(resultName, callBranch.Pos, callBranch.Container));
+					continue;
+				}
+				else if (branch[i].Name == nameof(Main)
+					|| BranchesToSearchDeeper.Contains(branch[i].Name.ToString())
+					|| ExprTypes.Contains(branch[i].Name.ToString())
+					&& !(branch[i].Name == nameof(Hypername) && branch[i].Length == 1))
+				{
+					ReplaceCall(branch[i]);
+					continue;
+				}
+				if (!(branch[i].Name == nameof(Hypername) && branch[i].Length == 1
+					&& CreateVar(parameters.FindIndex(x => x.Name == branch[i][0].Name), out var index) >= 0))
+					continue;
+				TreeBranch variable = new(parameterListNames[index], branch.Pos, branch.Container);
+				TreeBranch indexBranch = new(nameof(Hypername), new(counterName, branch.Pos, branch.Container));
+				branch[i] = new(nameof(Expr), new(nameof(Hypername), [variable, new(nameof(Indexes), indexBranch)]));
+			}
+		}
 	}
 
 	private String Constructor(TreeBranch branch, out List<String>? errors)
@@ -828,7 +1021,7 @@ public sealed partial class SemanticTree
 		if (UserDefinedTypes.TryGetValue(SplitType(branch.Container), out var userDefinedType)
 			&& parameterTypes.Length != 0 && (userDefinedType.Attributes & TypeAttributes.Static) == TypeAttributes.Static)
 			return [];
-		var (Attributes, _, UnsetRequiredProperties) = UserDefinedConstructors[branch.Container]
+		var (Attributes, _, UnsetRequiredProperties, _) = UserDefinedConstructors[branch.Container]
 			.FindLast(x => x.Parameters.Equals(parameterTypes, (x, y) => x.Name == y.Name && x.Type.Equals(y.Type)));
 		var (TypeIndexes, _) = new Chain(userDefinedType.Restrictions?.Length ?? 0).BreakFilter(index =>
 			!userDefinedType.Restrictions![index].Package
@@ -847,7 +1040,7 @@ public sealed partial class SemanticTree
 			== 0)
 			result.AddRange(Public);
 		if ((Attributes & ConstructorAttributes.Static) != 0)
-			result.AddRange("static ");
+			result.AddRange(Static);
 		if ((Attributes & ConstructorAttributes.Abstract) != 0)
 		{
 			result.AddRange(Abstract);
@@ -860,8 +1053,8 @@ public sealed partial class SemanticTree
 		result.AddRange(name).Add('(');
 		result.AddRange(Parameters(branch[^1], parameterTypes, out var parametersErrors));
 		AddRange(ref errors, parametersErrors);
-		var localCurrentFunction = currentFunction;
-		currentFunction = new([], [], NullType, FunctionAttributes.None, parameterTypes);
+		parsingFunctions.Add((nameof(Constructor),
+			new([], [], new(branch.Container, []), FunctionAttributes.None, parameterTypes, null)));
 		result.AddRange("){");
 		if (branch[^1].Name == "Main")
 		{
@@ -875,7 +1068,7 @@ public sealed partial class SemanticTree
 			AddRange(ref errors, coreErrors);
 		}
 		result.Add('}');
-		currentFunction = localCurrentFunction;
+		parsingFunctions.RemoveAt(^1);
 		return result;
 	}
 
@@ -1011,7 +1204,7 @@ public sealed partial class SemanticTree
 			result.AddRange(Public);
 		var @static = (Attributes & PropertyAttributes.Static) != 0;
 		if (@static)
-			result.AddRange("static ");
+			result.AddRange(Static);
 		var typeName = Type(ref NStarType, branch[^1], ref errors);
 		result.AddRange(typeName).Add(' ');
 		constructorTop.AddRange(typeName).Add(' ');
@@ -1263,7 +1456,7 @@ public sealed partial class SemanticTree
 		if (!(branch.Length == 2 && branch[0].Name == "type" && branch[0].Extra is NStarType NStarType))
 		{
 			var otherPos = branch.FirstPos;
-			GenerateMessage(ref errors, 0x4000, otherPos);
+			GenerateMessage(ref errors, 0x4000, otherPos, 2);
 			return "_";
 		}
 		var varName = branch[1].Name;
@@ -1545,7 +1738,6 @@ public sealed partial class SemanticTree
 					NStarType = NullType;
 				Type(ref NStarType, branch, ref errors, true);
 				extra = HypernameConstructor(branch, subbranchValues, parameterTypes, ref NStarType, true);
-				DetectSpaghettiOutOfRecursion(ref errors);
 				if (branch[0].Extra is NStarType)
 					branch[0].Name = "new type";
 				if (NStarType == NullType)
@@ -1571,7 +1763,6 @@ public sealed partial class SemanticTree
 				Type(ref NStarType, branch, ref errors, true);
 				branch[0].Extra = NStarType;
 				extra = HypernameConstructor(branch, subbranchValues, parameterTypes, ref NStarType);
-				DetectSpaghettiOutOfRecursion(ref errors);
 				result.AddRange("new ").AddRange(branch[0].Extra is NStarType type
 					? Type(ref type, targetBranch, ref errors) : DynamicName);
 				return result;
@@ -1781,7 +1972,6 @@ public sealed partial class SemanticTree
 					GenerateMessage(ref errors, 0x4051, branch.Pos);
 					return DefaultNull;
 				}
-				DetectSpaghettiOutOfRecursion(ref errors);
 				if (functionContainer.Length == 0)
 					HypernamePublicExtendedMethod(branch, branchName, subbranchValues, ref extra,
 						ref errors, prevIndex, functions, MethodProcessingWay.User);
@@ -1803,7 +1993,6 @@ public sealed partial class SemanticTree
 					GenerateMessage(ref errors, 0x4051, branch.Pos);
 					return DefaultNull;
 				}
-				DetectSpaghettiOutOfRecursion(ref errors);
 				if (branchName.AsSpan() is "ExecuteString" or "Q" && !(branch.Length >= 2 && branch[1].Name == nameof(Call)))
 				{
 					var otherPos = branch.FirstPos;
@@ -1860,7 +2049,7 @@ public sealed partial class SemanticTree
 				&& paramCollection[0] is String Category && paramCollection[1] is NStarType ContainerNStarType))
 			{
 				var otherPos = branch.FirstPos;
-				GenerateMessage(ref errors, 0x4000, otherPos);
+				GenerateMessage(ref errors, 0x4000, otherPos, 3);
 				return DefaultNull;
 			}
 			if (ConstantExists(ContainerNStarType, branchName, out var constant))
@@ -1989,7 +2178,6 @@ public sealed partial class SemanticTree
 					GenerateMessage(ref errors, 0x4051, branch.Pos);
 					return DefaultNull;
 				}
-				DetectSpaghettiOutOfRecursion(ref errors);
 				if (HypernameExtendedMethod(branch, branchName, subbranchValues, ref extra, ref errors, prevIndex,
 					ContainerNStarType, functions, MethodProcessingWay.UserMethod) is not null)
 					return "_";
@@ -2004,7 +2192,6 @@ public sealed partial class SemanticTree
 					GenerateMessage(ref errors, 0x4051, branch.Pos);
 					return DefaultNull;
 				}
-				DetectSpaghettiOutOfRecursion(ref errors);
 				if (HypernameMethod(branch, branchName, subbranchValues, ref extra, ref errors, prevIndex,
 					ContainerNStarType, functions) is not null)
 					return "_";
@@ -2041,22 +2228,6 @@ public sealed partial class SemanticTree
 			};
 			this.constantsDepth = constantsDepth;
 			return "_";
-		}
-		void DetectSpaghettiOutOfRecursion(ref List<String>? errors)
-		{
-			var pureBranchName = branchName.AsSpan() is not ("new" or "new type")
-				? branchName.Replace(" (function", "") : branch[0].Extra is NStarType ConstructingNStarType
-				? "new " + ConstructingNStarType.MainType.ToString() : [];
-			if (pureBranchName.Length == 0)
-				return;
-			var containerFunction = GetFunctionName(branch);
-			if (containerFunction.Length != 0)
-			{
-				functionReferences.TryAdd(pureBranchName, []);
-				functionReferences[pureBranchName].TryAdd(containerFunction);
-			}
-			if (IsSpaghettiOutOfRecursion(pureBranchName))
-				GenerateMessage(ref errors, 0x801D, branch.Pos);
 		}
 	}
 
@@ -2226,7 +2397,7 @@ public sealed partial class SemanticTree
 				|| UserDefinedConstructorsExist(ConstructingNStarType, parameterTypes, out innerConstructors))))
 			{
 				var otherPos = branch[index].Pos;
-				GenerateMessage(ref errors, 0x4000, otherPos);
+				GenerateMessage(ref errors, 0x4000, otherPos, 4);
 				return DefaultNull;
 			}
 			ConstructorCall(branch[index], parameters.ToList(x => x.Copy()), out _, extra);
@@ -2291,7 +2462,7 @@ public sealed partial class SemanticTree
 		else
 		{
 			var otherPos = branch[index].Pos;
-			GenerateMessage(ref errors, 0x4000, otherPos);
+			GenerateMessage(ref errors, 0x4000, otherPos, 5);
 			return DefaultNull;
 		}
 		Debug.Assert(branch.Extra is not null);
@@ -2346,7 +2517,7 @@ public sealed partial class SemanticTree
 			&& paramCollection[4] is List<String> parameters))
 		{
 			var otherPos = branch[index].Pos;
-			GenerateMessage(ref errors, 0x4000, otherPos);
+			GenerateMessage(ref errors, 0x4000, otherPos, 6);
 			return (false, DefaultNull);
 		}
 		for (var i = 0; i < parameters.Length; i++)
@@ -2442,6 +2613,7 @@ public sealed partial class SemanticTree
 				UnwrapParameters();
 				var convertedParameters = Call(branch[index], parameters, out innerErrors, extra);
 				result.AddRange(FunctionMapping(name, parameterTypes, convertedParameters));
+				AddRange(ref errors, innerErrors);
 			}
 			else
 			{
@@ -2451,8 +2623,9 @@ public sealed partial class SemanticTree
 					realName.Insert(0, '@');
 				result.AddRange(index > 1 ? [] : realName);
 				result.AddRange(callResult);
+				AddRange(ref errors, innerErrors);
 			}
-			AddRange(ref errors, innerErrors);
+			DetectIndirectRecursion(branch, name, functions, ref errors);
 			if (!result.EndsWith(')'))
 				return (false, DefaultNull);
 			branch.Extra = functions[^1].ReturnNStarType;
@@ -2476,6 +2649,7 @@ public sealed partial class SemanticTree
 					realName.Insert(0, '@');
 				result.AddRange(index > 1 ? [] : realName).AddRange(callResult);
 				AddRange(ref errors, innerErrors);
+				DetectIndirectRecursion(branch, name, functions, ref errors);
 				branch.Extra = functions[^1].ReturnNStarType;
 				if (!(IsAnyAssignment(branch, out var assignmentBranch, out var assignmentIndex)
 					&& assignmentBranch[assignmentIndex - 1].Extra is NStarType AssignmentNStarType
@@ -2499,6 +2673,7 @@ public sealed partial class SemanticTree
 					ContainerUserDefinedFunction(functions, callResult);
 				}
 				AddRange(ref errors, innerErrors);
+				DetectIndirectRecursion(branch, name, functions, ref errors);
 				branch.Extra = functions[^1].ReturnNStarType;
 				extra = new List<object> { (String)nameof(Expr), branch.Extra, parameters };
 				if (!(IsAnyAssignment(branch, out var assignmentBranch, out var assignmentIndex)
@@ -2512,7 +2687,7 @@ public sealed partial class SemanticTree
 		else
 		{
 			var otherPos = branch[index].Pos;
-			GenerateMessage(ref errors, 0x4000, otherPos);
+			GenerateMessage(ref errors, 0x4000, otherPos, 10);
 			return (false, DefaultNull);
 		}
 		return (true, result);
@@ -2602,6 +2777,7 @@ public sealed partial class SemanticTree
 		}
 		result.AddRange(ConstructorCall(branch, parameters, out var innerErrors, extra));
 		AddRange(ref errors, innerErrors);
+		DetectIndirectRecursion(branch, constructors, ref errors);
 		if (requiredProperties.Length != 0)
 			result.AddRange("{ ").AddRange(requiredProperties).AddRange(" }");
 		if (innerErrors is not null && innerErrors.Any(x => x.StartsWith("Error")))
@@ -3124,14 +3300,11 @@ public sealed partial class SemanticTree
 			new TreeBranch("type", branch.Pos, branch.Container) { Extra = x.Type }).Append(newBranch).ToList()
 				?? [newBranch]);
 			HypernameAddExtra(branch, function.RealName, NStarType, paramCollection, ref refExtra, parameterTypes);
-			PropagateParameterTypes(branch, name, function.Parameters.Length != 0
+			if (!PropagateParameterTypes(branch, name, function.Parameters.Length != 0
 				&& (function.Parameters[^1].Attributes & ParameterAttributes.Params)
-				== ParameterAttributes.Params, parameterTypes);
-#pragma warning disable IDE0079 // Удалить ненужное подавление
-#pragma warning disable S1751
+				== ParameterAttributes.Params, parameterTypes))
+				continue;
 			return;
-#pragma warning restore S1751
-#pragma warning restore IDE0079 // Удалить ненужное подавление
 		}
 		var otherPos = branch.FirstPos;
 		GenerateMessage(ref errors, 0x4021, otherPos, name);
@@ -3143,7 +3316,7 @@ public sealed partial class SemanticTree
 	{
 		if (branch.Length >= 2 && branch[1].Name == nameof(Call))
 		{
-			branch[0].Name.AddRange(" (function)");
+			branch[0].Name = branch[0].Name.Copy().AddRange(" (function)");
 			branch[0].Extra = extra;
 			refExtra = paramCollection;
 		}
@@ -3158,13 +3331,15 @@ public sealed partial class SemanticTree
 		}
 	}
 
-	private void PropagateParameterTypes(TreeBranch branch, String name, bool @params, BranchCollection parameterTypes)
+	private bool PropagateParameterTypes(TreeBranch branch, String name, bool @params, BranchCollection parameterTypes)
 	{
 		if (branch.Length < 2)
-			return;
+			return true;
 		for (var i = 0; i < branch[1].Length; i++)
 		{
 			var x = branch[1][i];
+			if (!@params && i >= parameterTypes.Length)
+				return false;
 			if (parameterTypes[@params ? ^1 : i].Extra is NStarType DestinationType && (x.Extra is not NStarType SourceType
 				|| i >= parameterTypes.Length - 1 && @params && GetSubtype(SourceType).Equals(DestinationType)
 				|| TypesAreCompatible(SourceType, DestinationType, out var warning, [], out _, out _) && !warning
@@ -3175,6 +3350,7 @@ public sealed partial class SemanticTree
 				ParseAction(x.Name)(x, out _);
 			}
 		}
+		return true;
 	}
 
 	private List<String>? Call(TreeBranch branch, List<String> parameters, out List<String>? errors, object? extra = null)
@@ -3212,18 +3388,18 @@ public sealed partial class SemanticTree
 				CallParameterNStarTypes.Add(type);
 			else
 			{
-				GenerateMessage(ref errors, 0x4000, otherPos);
+				GenerateMessage(ref errors, 0x4000, otherPos, 11);
 				return false;
 			}
 		if (!(extra is List<object> paramCollection && paramCollection.Length >= 3 && paramCollection.Length <= 6
 			&& paramCollection[0] is String elem1 && elem1.StartsWith(nameof(Function) + ' ')
 			&& paramCollection[3] is UserDefinedMethodOverloads functions && functions.Length != 0))
 		{
-			GenerateMessage(ref errors, 0x4000, otherPos);
+			GenerateMessage(ref errors, 0x4000, otherPos, 9);
 			return false;
 		}
 		elem1 = elem1[(nameof(Function) + ' ').Length..];
-		if (currentFunction.HasValue && (currentFunction.Value.Attributes & FunctionAttributes.IO) == 0
+		if (parsingFunctions.Length != 0 && (parsingFunctions[^1].Value.Attributes & FunctionAttributes.IO) == 0
 			&& (elem1.Contains("And") || elem1.Contains("Choose") || elem1.Contains("Clear")
 			|| elem1.Contains("Copy") && elem1.Length != "Copy".Length
 			|| elem1.Contains("InPlace") || elem1.Contains("Insert") || elem1.Contains("Not") || elem1.Contains("Or")
@@ -3254,7 +3430,7 @@ public sealed partial class SemanticTree
 		int callIndex = 0, functionIndex = 0;
 		if (functions.Length == 1)
 		{
-			var (_, _, ReturnNStarType, _, Parameters) = functions[0];
+			var (_, _, ReturnNStarType, _, Parameters, _) = functions[0];
 			if (Parameters.Length == 0 && parameters.Length != 0)
 			{
 				GenerateMessage(ref errors, 0x4023, otherPos, elem1);
@@ -3321,7 +3497,7 @@ public sealed partial class SemanticTree
 		var functionIndexes = new int[functions.Length];
 		for (var j = 0; j < functions.Length; j++)
 		{
-			var (_, _, _, _, Parameters) = functions[j];
+			var (_, _, _, _, Parameters, _) = functions[j];
 			if (Parameters.Length == 0)
 				continue;
 			else if (!(CallParameterNStarTypes.Length
@@ -3397,7 +3573,7 @@ public sealed partial class SemanticTree
 				CallParameterNStarTypes.Add(type);
 			else
 			{
-				GenerateMessage(ref errors, 0x4000, otherPos);
+				GenerateMessage(ref errors, 0x4000, otherPos, 8);
 				return false;
 			}
 		if (!(extra is List<object> paramCollection
@@ -3406,7 +3582,7 @@ public sealed partial class SemanticTree
 			&& paramCollection[2] is ConstructorProcessingWay && paramCollection[3] is ConstructorOverloads constructors
 			&& constructors.Length != 0))
 		{
-			GenerateMessage(ref errors, 0x4000, otherPos);
+			GenerateMessage(ref errors, 0x4000, otherPos, 7);
 			return false;
 		}
 		var max = constructors.Any(x => x.Parameters.Length != 0 && (x.Parameters[^1].Attributes
@@ -3428,7 +3604,7 @@ public sealed partial class SemanticTree
 		int callIndex = 0, constructorIndex = 0;
 		if (constructors.Length == 1)
 		{
-			var (_, Parameters, _) = constructors[0];
+			var (_, Parameters, _, _) = constructors[0];
 			if (Parameters.Length == 0 && parameters.Length != 0)
 			{
 				GenerateMessage(ref errors, 0x4034, otherPos, ConstructingNStarType);
@@ -3473,7 +3649,7 @@ public sealed partial class SemanticTree
 		var constructorIndexes = new int[constructors.Length];
 		for (var j = 0; j < constructors.Length; j++)
 		{
-			var (_, Parameters, _) = constructors[j];
+			var (_, Parameters, _, _) = constructors[j];
 			if (Parameters.Length == 0)
 				continue;
 			else if (!(CallParameterNStarTypes.Length
@@ -4547,7 +4723,7 @@ public sealed partial class SemanticTree
 			return i < 2 ? branch[i].Name : subbranchValues[^1].Copy().AddRange(" = ").AddRange(adaptedSource);
 		else if (branch[i].Name == "+=" && TypeEqualsToPrimitive(DestNStarType, StringTypeName))
 			return i < 2 ? branch[i].Name : subbranchValues[^1].Copy().AddRange(".AddRange(").AddRange(adaptedSource).Add(')');
-		if (currentFunction.HasValue && (currentFunction.Value.Attributes & FunctionAttributes.IO) == 0
+		if (parsingFunctions.Length != 0 && (parsingFunctions[^1].Value.Attributes & FunctionAttributes.IO) == 0
 			&& !(branch[i - 1].Name == nameof(Declaration)
 			|| branch[i - 1].Name == nameof(Hypername) && branch[i - 1].Length == 1 && branch[i - 1][0].Length == 0))
 		{
@@ -4561,7 +4737,8 @@ public sealed partial class SemanticTree
 		if (adaptedSource == "_")
 			adaptedSource = DefaultNull;
 		String? result, typeName = Type(ref DestNStarType, branch[i - 1], ref errors);
-		if (branch[i - 1].Name == nameof(Declaration) || branch[i - 1].Length >= 3 || branch[i - 1][^1].Name == nameof(Indexes))
+		if (branch[i - 1].Name == nameof(Declaration) || branch[i - 1].Length >= 3 || branch[i - 1][^1].Name == nameof(Indexes)
+			|| mutableVariables.Length != 0 && mutableVariables[^1].Contains(branch[i - 1][^1].Name))
 			result = subbranchValues[^1].Copy();
 		else
 		{
@@ -4584,7 +4761,8 @@ public sealed partial class SemanticTree
 			else
 				result.Add(' ').AddRange(branch[i].Name).Add(' ').AddRange(adaptedSource);
 		}
-		else if (branch[i - 1].Length < 3 && branch[i - 1][^1].Name != nameof(Indexes))
+		else if (branch[i - 1].Length < 3 && branch[i - 1][^1].Name != nameof(Indexes)
+			&& (mutableVariables.Length == 0 || !mutableVariables[^1].Contains(branch[i - 1][^1].Name)))
 		{
 			var parsed = ((String)nameof(CreateVar)).Add('(').AddRange(adaptedSource);
 			var varName = variableNameMapping[^1][branch[i - 1][^1].Name];
@@ -4593,7 +4771,11 @@ public sealed partial class SemanticTree
 			result.Replace(parsed);
 		}
 		else
+		{
+			if (parsingFunctions.Length != 0 && (parsingFunctions[^1].Value.Attributes & FunctionAttributes.IO) == 0)
+				ReplaceVariableNames(1, ref adaptedSource);
 			result.AddRange(" = ").AddRange(adaptedSource == "_" ? DefaultNull : adaptedSource);
+		}
 		if (isDestinationGUI && branch.Parent is not null && branch.Parent.Name == nameof(Main) && i == branch.Length - 1)
 			WrapIntoUIThread(result);
 		return result;
@@ -5448,22 +5630,22 @@ public sealed partial class SemanticTree
 	{
 		String result = [];
 		errors = null;
-		branch[0].Extra ??= currentFunction.HasValue ? currentFunction.Value.ReturnNStarType : null;
+		branch[0].Extra ??= parsingFunctions.Length != 0 ? parsingFunctions[^1].Value.ReturnNStarType : null;
 		var expr = Expr(branch[0], out var innerErrors);
 		if (ContainsGUITypes(branch[0]) && branch.Parent is not null && branch.Parent.Name == nameof(Main))
 			WrapIntoUIThread(expr);
 		var otherPos = branch.FirstPos;
-		if (!currentFunction.HasValue || branch[0].Extra is not NStarType ExprNStarType)
+		if (parsingFunctions.Length == 0 || branch[0].Extra is not NStarType ExprNStarType)
 		{
 			result.AddRange(ReturnPrefix).AddRange(returnCachePrefix);
 			result.AddRange(expr == "_" || branch[0].Extra is NStarType ExprNStarType2
 				&& ExprNStarType2.Equals(NullType) ? DefaultNull : expr);
 		}
-		else if (currentFunction.Value.ReturnNStarType.Equals(NullType)
-			|| TaskBlockStacks.Contains(currentFunction.Value.ReturnNStarType.MainType)
-			&& (currentFunction.Value.ReturnNStarType.ExtraTypes.Length == 0
-			|| currentFunction.Value.ReturnNStarType.ExtraTypes[0].Name == "type"
-			&& currentFunction.Value.ReturnNStarType.ExtraTypes[0].Extra is NStarType TaskNStarType
+		else if (parsingFunctions[^1].Value.ReturnNStarType.Equals(NullType)
+			|| TaskBlockStacks.Contains(parsingFunctions[^1].Value.ReturnNStarType.MainType)
+			&& (parsingFunctions[^1].Value.ReturnNStarType.ExtraTypes.Length == 0
+			|| parsingFunctions[^1].Value.ReturnNStarType.ExtraTypes[0].Name == "type"
+			&& parsingFunctions[^1].Value.ReturnNStarType.ExtraTypes[0].Extra is NStarType TaskNStarType
 			&& TaskNStarType.Equals(NullType)))
 		{
 			branch.Extra ??= NullType;
@@ -5472,17 +5654,17 @@ public sealed partial class SemanticTree
 				result.AddRange(expr).Add(';');
 			return result.AddRange("return;}");
 		}
-		else if (!TypesAreCompatible(ExprNStarType, currentFunction.Value.ReturnNStarType, out var warning, expr,
+		else if (!TypesAreCompatible(ExprNStarType, parsingFunctions[^1].Value.ReturnNStarType, out var warning, expr,
 			out var adapterExpr, out var extraMessage))
 		{
-			GenerateMessage(ref errors, 0x402B, otherPos, extraMessage!, ExprNStarType, currentFunction.Value.ReturnNStarType);
+			GenerateMessage(ref errors, 0x402B, otherPos, extraMessage!, ExprNStarType, parsingFunctions[^1].Value.ReturnNStarType);
 			result.AddRange(ReturnPrefix).AddRange(returnCachePrefix).AddRange("default!");
 		}
 		else
 		{
 			if (warning)
 				GenerateMessage(ref errors, 0x800A, otherPos, extraMessage!, ExprNStarType,
-					currentFunction.Value.ReturnNStarType);
+					parsingFunctions[^1].Value.ReturnNStarType);
 			result.AddRange(ReturnPrefix).AddRange(returnCachePrefix).AddRange(adapterExpr ?? DefaultNull);
 		}
 		result.Add(';');
@@ -5520,7 +5702,7 @@ public sealed partial class SemanticTree
 			AddRange(ref errors, innerErrors);
 			return result;
 		}
-		if (branch.Name.StartsWith("Namespace "))
+		if (branch.Name.StartsWith(Namespace))
 		{
 			result.Add('n').AddRange(branch.Name[1..]).Add('{');
 			indentationUnits++;
@@ -5532,12 +5714,12 @@ public sealed partial class SemanticTree
 				result.AddRange(parsedSubbranch);
 			AddRange(ref errors, innerErrors);
 		}
-		if (branch.Name.StartsWith("Namespace "))
+		if (branch.Name.StartsWith(Namespace))
 		{
 			indentationUnits--;
 			result.Add('}');
 		}
-		if (!branch.Name.StartsWith("Namespace ") || IsTypeContext(branch))
+		if (!branch.Name.StartsWith(Namespace) || IsTypeContext(branch))
 			return result;
 		else
 		{
@@ -6615,6 +6797,9 @@ public sealed partial class SemanticTree
 		return false;
 	}
 
+	private static UserDefinedMethodOverload ConstructorToFunction(TreeBranch branch, ConstructorOverload x) =>
+		new([], [], new(branch.Container, []), FunctionAttributes.None, x.Parameters, x.Location);
+
 	private static bool ContainsDeclarations(TreeBranch branch)
 	{
 		if (branch.Name == nameof(Declaration))
@@ -6645,19 +6830,69 @@ public sealed partial class SemanticTree
 		return false;
 	}
 
-	private static String GetFunctionName(TreeBranch branch)
+	private void DetectIndirectRecursion(TreeBranch branch, ConstructorOverloads constructors, ref List<String>? errors)
 	{
-		var parent = branch.Parent;
-		while (parent is not null)
+		var constructor = ConstructorToFunction(branch, constructors[^1]);
+		if (parsingFunctions.Length != 0 && parsingFunctions[^1].Value == constructor) { }
+		else if (parsingFunctions.LastIndexOf((nameof(Constructor), constructor)) is var recursionIndex && recursionIndex >= 0)
 		{
-			if (parent.Name == nameof(Function) && parent.Length >= 3
-				&& UserDefinedNonDerivedFunctionExists(parent.Container, parent[0].Name, out _, out _))
-				return parent[0].Name;
-			if (parent.Name == nameof(Constructor) && parent.Length >= 2)
-				return "new " + parent.Container.ToString();
-			parent = parent.Parent;
+			var recursion = parsingFunctions.GetSlice(recursionIndex);
+			List<String> joined;
+			if (recursion.AllUnique(x => x.Name))
+				joined = recursion.ToList(x => x.Name.Copy().AddRange("()"));
+			else
+			{
+				joined = [];
+				foreach (var x in recursion)
+				{
+					var parameters = String.Join(", ", x.Value.Parameters.ToArray(x => x.Type.ToString()));
+					joined.Add(x.Name.Copy().Add('(').AddRange(parameters).Add(')'));
+				}
+			}
+			GenerateMessage(ref errors, 0x801D, branch.Pos, String.Join(", ", joined[..^1]), joined[^1]);
+			unoptimizableFunctions.AddRange(recursion);
 		}
-		return [];
+		else if (constructor.Location is not null)
+		{
+			ParseAction(constructor.Location!.Name)(constructor.Location!, out var innerErrors);
+			AddRange(ref errors, innerErrors);
+		}
+	}
+
+	private void DetectIndirectRecursion(TreeBranch branch, String name, UserDefinedMethodOverloads functions,
+		ref List<String>? errors)
+	{
+		if (parsingFunctions.Length != 0 && parsingFunctions[^1].Value == functions[^1])
+		{
+			if (recursiveFunctions.TryAdd(parsingFunctions[^1])
+				&& (functions[^1].Attributes & FunctionAttributes.IO) == 0)
+				recursiveFunctionLocations.Add(branch);
+			else
+				unoptimizableFunctions.Add(parsingFunctions[^1]);
+		}
+		else if (parsingFunctions.LastIndexOf((name, functions[^1])) is var recursionIndex && recursionIndex >= 0)
+		{
+			var recursion = parsingFunctions.GetSlice(recursionIndex);
+			List<String> joined;
+			if (recursion.AllUnique(x => x.Name))
+				joined = recursion.ToList(x => x.Name.Copy().AddRange("()"));
+			else
+			{
+				joined = [];
+				foreach (var x in recursion)
+				{
+					var parameters = String.Join(", ", x.Value.Parameters.ToArray(x => x.Type.ToString()));
+					joined.Add(x.Name.Copy().Add('(').AddRange(parameters).Add(')'));
+				}
+			}
+			GenerateMessage(ref errors, 0x801D, branch.Pos, String.Join(", ", joined[..^1]), joined[^1]);
+			unoptimizableFunctions.AddRange(recursion);
+		}
+		else if (functions[^1].Location is not null)
+		{
+			ParseAction(functions[^1].Location!.Name)(functions[^1].Location!, out var innerErrors);
+			AddRange(ref errors, innerErrors);
+		}
 	}
 
 	private static bool IsAnyAssignment(TreeBranch branch, [MaybeNullWhen(false)] out TreeBranch assignmentBranch,
@@ -6784,23 +7019,6 @@ public sealed partial class SemanticTree
 		return false;
 	}
 
-	private bool IsSpaghettiOutOfRecursion(String functionName) =>
-		IsSpaghettiOutOfRecursion(functionName, functionName, [], false);
-
-	private bool IsSpaghettiOutOfRecursion(String functionName, String targetName,
-		ListHashSet<String> blackList, bool includesDirect)
-	{
-		if (blackList.Contains(functionName) || !functionReferences.TryGetValue(functionName, out var references))
-			return false;
-		if ((includesDirect |= references.Contains(functionName))
-			&& functionName != targetName && references.Contains(targetName))
-			return true;
-		foreach (var x in references.Copy().ExceptWith(blackList))
-			if (IsSpaghettiOutOfRecursion(x, targetName, blackList.Add(functionName), includesDirect))
-				return true;
-		return false;
-	}
-
 	private void WrapIntoUIThread(String result)
 	{
 		if (noAddAsync)
@@ -6850,7 +7068,7 @@ public sealed partial class SemanticTree
 		UserDefinedConstants.Clear();
 		UserDefinedConstructors.Clear();
 		UserDefinedConstructorIndexes.Clear();
-		UserDefinedFunctions.Clear();
+		BuiltInMemberCollections.UserDefinedMethods.Clear();
 		UserDefinedFunctionIndexes.Clear();
 		UserDefinedImplementedInterfaces.Clear();
 		UserDefinedIndexers.Clear();
@@ -6879,8 +7097,8 @@ public sealed partial class SemanticTree
 	private static (byte[] Bytes, List<String> ErrorsList) CompileProgram((String s, List<String>? errors,
 		String translatedClasses) translated)
 	{
-		var (s, errors, translatedClasses) = translated;
-		var bytes = EasyEval.Compile(GetSourceCode(s, translatedClasses), GetExtraAssemblies(), out var compileErrors);
+		var (sourceCode, errors, translatedClasses) = translated;
+		var bytes = EasyEval.Compile(GetSourceCode(sourceCode, translatedClasses), GetExtraAssemblies(), out var compileErrors);
 		if (bytes is null || bytes.Length <= 2 || compileErrors != "Compilation done without any error.\r\n")
 			throw new EvaluationFailedException();
 		return (bytes, errors ?? []);

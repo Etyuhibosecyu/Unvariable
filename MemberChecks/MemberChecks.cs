@@ -310,7 +310,7 @@ public static class MemberChecks
 				| (parameters[index].ParameterType.IsByRef ? ParameterAttributes.Ref : 0)
 				| (parameters[index].IsOut ? ParameterAttributes.Out : 0)
 				| (Attribute.IsDefined(parameters[index], typeof(ParamArrayAttribute)) ? ParameterAttributes.Params : 0),
-				parameters[index].DefaultValue?.ToString() ?? NullString)))));
+				parameters[index].DefaultValue?.ToString() ?? NullString))), null));
 		}
 		return true;
 	}
@@ -430,18 +430,18 @@ public static class MemberChecks
 				parameters[j] = new(functionParameterTypes[j], parameters[j].Name, parameters[j].Attributes,
 					parameters[j].DefaultValue);
 			}
-			functions = [new(name, [], ReturnNStarType, functionOverload.Attributes, parameters)];
+			functions = [new(name, [], ReturnNStarType, functionOverload.Attributes, parameters, null)];
 			user = false;
 			return true;
 		}
-		if (!(UserDefinedFunctions.TryGetValue(container, out var methods)
+		if (!(BuiltInMemberCollections.UserDefinedMethods.TryGetValue(container, out var methods)
 			&& methods.TryGetValue(name, out var overloads)))
 		{
 			if (BuiltInMemberCollections.ExtendedMethods.TryGetValue(container, out var builtInMethods)
 				&& builtInMethods.TryGetValue(name, out var builtInOverloads))
 			{
 				functions = [.. builtInOverloads.Filter(x => (x.Attributes & FunctionAttributes.Wrong) == 0).ToList(x =>
-					new UserDefinedMethodOverload(name, x.Restrictions, x.ReturnNStarType, x.Attributes, x.Parameters))];
+					new UserDefinedMethodOverload(name, x.Restrictions, x.ReturnNStarType, x.Attributes, x.Parameters, null))];
 				user = false;
 				return true;
 			}
@@ -463,7 +463,8 @@ public static class MemberChecks
 				functions[i] = new(functions[i].RealName, [], ReplaceExtraType(functions[i].ReturnNStarType,
 					(x.RestrictionType.MainType.Peek().Name, callParameterTypes[j])), functions[i].Attributes,
 					[.. functions[i].Parameters.Convert(y => new ExtendedMethodParameter(ReplaceExtraType(y.Type,
-					(x.RestrictionType.MainType.Peek().Name, callParameterTypes[j])), y.Name, y.Attributes, y.DefaultValue))]);
+					(x.RestrictionType.MainType.Peek().Name, callParameterTypes[j])), y.Name, y.Attributes, y.DefaultValue))],
+					null);
 			}
 		}
 		user = true;
@@ -490,8 +491,8 @@ public static class MemberChecks
 
 	public static bool UserDefinedFunctionExists(BlockStack container, String name)
 	{
-		if (CheckContainer(container, UserDefinedFunctions.ContainsKey, out var matchingContainer)
-			&& UserDefinedFunctions[matchingContainer].TryGetValue(name, out var method_overloads))
+		if (CheckContainer(container, BuiltInMemberCollections.UserDefinedMethods.ContainsKey, out var matchingContainer)
+			&& BuiltInMemberCollections.UserDefinedMethods[matchingContainer].TryGetValue(name, out var method_overloads))
 			return true;
 		else if (UserDefinedTypes.TryGetValue(SplitType(container), out var userDefinedType))
 		{
@@ -512,8 +513,8 @@ public static class MemberChecks
 		[MaybeNullWhen(false)] out BlockStack matchingContainer, out bool derived)
 	{
 		var mainType = container.MainType;
-		if (!(CheckContainer(mainType, UserDefinedFunctions.ContainsKey, out matchingContainer)
-			&& UserDefinedFunctions[matchingContainer].TryGetValue(name, out functions)))
+		if (!(CheckContainer(mainType, BuiltInMemberCollections.UserDefinedMethods.ContainsKey, out matchingContainer)
+			&& BuiltInMemberCollections.UserDefinedMethods[matchingContainer].TryGetValue(name, out functions)))
 		{
 			if (UserDefinedTypes.TryGetValue(SplitType(mainType), out var userDefinedType))
 			{
@@ -591,7 +592,8 @@ public static class MemberChecks
 						parameters[k].DefaultValue);
 				}
 			}
-			functions[i] = new(function.RealName, function.Restrictions, ReturnNStarType, function.Attributes, parameters);
+			functions[i] = new(function.RealName, function.Restrictions, ReturnNStarType, function.Attributes, parameters,
+				null);
 		}
 		return true;
 	}
@@ -600,8 +602,8 @@ public static class MemberChecks
 		[MaybeNullWhen(false)] out UserDefinedMethodOverloads functions,
 		[MaybeNullWhen(false)] out BlockStack matchingContainer)
 	{
-		if (!(CheckContainer(container, UserDefinedFunctions.ContainsKey, out matchingContainer)
-			&& UserDefinedFunctions[matchingContainer].TryGetValue(name, out var overloads)))
+		if (!(CheckContainer(container, BuiltInMemberCollections.UserDefinedMethods.ContainsKey, out matchingContainer)
+			&& BuiltInMemberCollections.UserDefinedMethods[matchingContainer].TryGetValue(name, out var overloads)))
 		{
 			functions = null;
 			return false;
@@ -694,7 +696,7 @@ public static class MemberChecks
 				| (parameters[index].ParameterType.IsByRef ? ParameterAttributes.Ref : 0)
 				| (parameters[index].IsOut ? ParameterAttributes.Out : 0)
 				| (Attribute.IsDefined(parameters[index], typeof(ParamArrayAttribute)) ? ParameterAttributes.Params : 0),
-				parameters[index].DefaultValue?.ToString() ?? NullString))), []));
+				parameters[index].DefaultValue?.ToString() ?? NullString))), [], null));
 		}
 		return true;
 	}
@@ -724,7 +726,7 @@ public static class MemberChecks
 			return true;
 		for (var i = 0; i < constructors.Length; i++)
 		{
-			var (Attributes, Parameters, UnsetRequiredProperties) = constructors[i];
+			var (Attributes, Parameters, UnsetRequiredProperties, _) = constructors[i];
 			ExtendedMethodParameters parameters = [.. Parameters.Convert(x =>
 				new ExtendedMethodParameter(x.Type, x.Name, x.Attributes, x.DefaultValue))];
 			var constructorParameterTypes = parameters.ToList(x => x.Type);
@@ -741,7 +743,7 @@ public static class MemberChecks
 						parameters[k].DefaultValue);
 				}
 			}
-			constructors[i] = new(Attributes, parameters, UnsetRequiredProperties);
+			constructors[i] = new(Attributes, parameters, UnsetRequiredProperties, null);
 		}
 		return true;
 	}

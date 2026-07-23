@@ -46,7 +46,7 @@ public sealed class Lexem(String newString, LexemType newType, int newLineN, int
 
 public class CodeSample(String newString)
 {
-	private static readonly ImmutableArray<string> BranchOpeners = ["if", "loop", WhileString, "repeat", "for", "try", "catch"];
+	private static readonly ImmutableArray<string> BranchOpeners = ["if", "loop", WhileString, RepeatString, "for", "try", "catch"];
 	private static readonly ImmutableArray<LexemTree> LexemTree = [DoubleEqualLexemTree('^'), DoubleEqualLexemTree('|'),
 		DoubleEqualLexemTree('&'), TripleEqualLexemTree('>'), TripleEqualLexemTree('<'), DoubleEqualLexemTree('!'),
 		new('?', [new('!', ['='], allowNone: false), EqualLexemTree('>'), EqualLexemTree('<'),
@@ -1122,13 +1122,13 @@ public class CodeSample(String newString)
 	private String Format()
 	{
 		String result = [];
-		int figureBk = 0, line = 0;
+		var figureBk = 0;
 		nestedConditions = 0;
 		elseCondition = false;
 		for (var i = 0; i < lexems.Length; i++)
 		{
 			var prevPos = Min(i == 0 ? 0 : lexems[i - 1].Pos + lexemTexts[i - 1].Length, lexems[i].Pos);
-			var interLexem = input.GetRange(lineStarts[line] + prevPos, lexems[i].Pos - prevPos);
+			var interLexem = input.GetRange(lineStarts[lexems[i].LineN - 1] + prevPos, lexems[i].Pos - prevPos);
 			if (interLexem.IndexOfAnyExcluding(" \t\xA0;") is not (-1 or 0))
 				result.Add(' ');
 			result.AddRange(interLexem.Trim(" \t\xA0;"));
@@ -1138,7 +1138,7 @@ public class CodeSample(String newString)
 				&& (i < 2 || lexems[i - 2].Type is LexemType.Operator || lexemTexts[i - 2].AsSpan() is "(" or "[" or "\r\n"))
 				&& !(lexemTexts[i].AsSpan() is "(" or "["
 				&& !(lexems[i - 1].Type is LexemType.Operator or LexemType.Other
-				|| lexemTexts[i - 1].AsSpan() is "if" or WhileString or "repeat" or "for" or "catch" or ReturnString))
+				|| lexemTexts[i - 1].AsSpan() is "if" or WhileString or RepeatString or "for" or "catch" or ReturnString))
 				&& !(lexemTexts[i] == ":" && lexems[i].Pos - lexems[i - 1].Pos == lexemTexts[i - 1].Length))
 				result.Add(' ');
 			if (lexemTexts[i] == "}" && figureBk > 0)
@@ -1161,8 +1161,6 @@ public class CodeSample(String newString)
 			}
 			if (lexemTexts[i] == "{")
 				figureBk++;
-			if (lexemTexts[i] == "\r\n")
-				line++;
 			result.AddRange(lexemTexts[i]);
 		}
 		return result;

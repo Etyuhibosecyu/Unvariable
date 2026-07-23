@@ -30,6 +30,7 @@ using NuGet.Packaging;
 using NuGet.Protocol.Core.Types;
 using ReactiveUI;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Numerics;
@@ -62,9 +63,12 @@ public static class BuiltInMemberCollections
 	public const string ElseIf = "else if";
 	public const string ElseIfNot = "else if!";
 	public const string False = "false";
+	public const string LoopWhile = "loop-while";
+	public const string RepeatString = "repeat";
 	public const string ReturnString = "return";
 	public const string SystemCollections = "System.Collections";
 	public const string SystemGUI = "System.GUI";
+	public const string SystemGlobalization = "System.Globalization";
 	public const string WhileString = "while";
 	public const string WhileNot = "while!";
 	private const string ImplicitConversion = "implicit conversion";
@@ -104,7 +108,7 @@ public static class BuiltInMemberCollections
 		"Delegate", "delete", "Destructor", "else", "Enum", "Event", "Extent", "extern",
 		False, "for", "Function", "if", "Interface", "internal", "lock", "loop",
 		"Megaclass", "multiconst", "Namespace", "new", NullString, "Operator", "out",
-		"params", "private", "protected", "public", "readonly", "ref", "repeat", ReturnString,
+		"params", "private", "protected", "public", "readonly", "ref", RepeatString, ReturnString,
 		"sealed", "static", "Struct", "switch", "this", "throw", "true", "using", WhileString
 	);
 
@@ -186,6 +190,8 @@ public static class BuiltInMemberCollections
 		{ (SystemName, nameof(ReadOnlySpan<>)), typeof(ReadOnlySpan<>) },
 		{ (SystemName, nameof(Span<>)), typeof(Span<>) },
 		{ (SystemCollections, nameof(Chain)), typeof(Chain) },
+		{ (SystemGlobalization, nameof(IFormatProvider)), typeof(IFormatProvider) },
+		{ (SystemGlobalization, nameof(NumberStyles)), typeof(NumberStyles) },
 		{ (SystemThreading, nameof(CancellationToken)), typeof(CancellationToken) },
 		{ (SystemThreading, nameof(CancellationTokenSource)), typeof(CancellationTokenSource) },
 		{ (SystemThreading, "Parallel"), typeof(Parallel) },
@@ -591,7 +597,7 @@ public static class BuiltInMemberCollections
 	/// <summary>
 	/// Sorted by Container, then by Name, also contains Restrictions, ReturnType, Attributes, ParameterTypes, ParameterNames, ParameterRestrictions, ParameterAttributes and ParameterDefaultValues.
 	/// </summary>
-	public static TypeDictionary<UserDefinedMethods> UserDefinedFunctions { get; } = [];
+	public static TypeDictionary<UserDefinedMethods> UserDefinedMethods { get; } = [];
 
 	/// <summary>
 	/// Sorted by Container, then by StartPos.

@@ -518,7 +518,7 @@ return typeMismatch(5)
 a = new(8)
 return a
 ", "0", @"Error 4017 in line 2 at position 4: the type ""int"" cannot be created via the constructor
-Error 4000 in line 2 at position 7: internal compiler error
+Error 4000 in line 2 at position 7: internal compiler error #5
 ")]
 	[DataRow(@"const int a = 5
 const real b = 3.14159
@@ -1620,6 +1620,14 @@ Pair pair = new(""Status"", 100)
 return pair
 ", @"(""Status"", 100)", @"Error 0005 in line 1 at position 0: incorrect word or order of words in construction declaration
 ")]
+	[DataRow(@"const string A1000000 = A100000 + A100000 + A100000 + A100000 + A100000 + A100000 + A100000 + A100000 + A100000 + A100000;
+const string A100000 = A10000 + A10000 + A10000 + A10000 + A10000 + A10000 + A10000 + A10000 + A10000 + A10000;
+const string A10000 = A1000 + A1000 + A1000 + A1000 + A1000 + A1000 + A1000 + A1000 + A1000 + A1000;
+const string A1000 = A100 + A100 + A100 + A100 + A100 + A100 + A100 + A100 + A100 + A100;
+const string A100 = A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10 + A10;
+const string A10 = ""AAAAAAAAAA"";
+return A1000000;
+", A1000000, "Ошибок нет")]
 	[DataRow(@"var a = 5
 if (a < 0)
 	a += 1
@@ -2253,6 +2261,96 @@ return 1 << n + 3
 return 1 + 3 << n
 ", "128", @"Warning 801F in line 2 at position 13: the operator combination ""<<"" and ""+"" may work not as intended - consider using parentheses for clarification
 ")]
+	[DataRow(@"real Function Factorial(int n)
+{
+	if (n <= 0)
+		return 1
+	return n * Factorial(n - 1)
+}
+return (Factorial(1), Factorial(5), Factorial(100), Factorial(-1))
+", "(1, 120, 9.33262154439441E+157, 1)", "Ошибок нет")]
+	[DataRow(@"real Function Sum(real n)
+{
+	if (n <= 1)
+		return 1
+	return n * n + Sum(Sqrt(n))
+}
+return (Sum(1), Sum(5), Sum(100), Sum(-1))
+", "(1, 84.16238509777835, 10166.576295984165, 1)", "Ошибок нет")]
+	[DataRow(@"real Function Power(real base_, int exp)
+{
+	if (exp <= 0)
+		return 1
+	real tmp = base_ * base_
+	return base_ * Power(base_, exp - 1)
+}
+return (Power(2, 0), Power(2, 1), Power(2, 5), Power(3, 4))
+", "(1, 2, 32, 81)", "Ошибок нет")]
+	[DataRow(@"real Function FibTailLike(int n, int a, int b)
+{
+	int next = a + b
+	if (n <= 0)
+		return a
+	return FibTailLike(n - 1, b, next)
+}
+return (FibTailLike(0, 0, 1), FibTailLike(1, 0, 1), FibTailLike(5, 0, 1))
+", "(0, 1, 5)", "Ошибок нет")]
+	[DataRow(@"IO int Function CountAndDec(int x)
+{
+	if (x <= 0)
+		return 0
+	return CountAndDec(x - 1)
+}
+return (CountAndDec(3), CountAndDec(0))
+", "(0, 0)", "Ошибок нет")]
+	[DataRow(@"int Function BlockRec(int x)
+{
+	int n = 1
+	{
+		if (x <= 0)
+			return 0
+		return BlockRec(x - 1)
+	}
+}
+return (BlockRec(3), BlockRec(0))
+", "(0, 0)", @"Warning 8021 in line 7 at position 9: if you wanted to create an optimized recursion, place the call directly in the function core block, without any conditions, loops, try-catch or subblocks, otherwise the optimization will not work
+")]
+	[DataRow(@"real Function ListRec(int n, () real outList)
+{
+	if (n <= 0)
+		return n
+	real tmp = ListRec(n - 1, outList) // <-- точно не хвост
+	outList.Add(tmp)
+	if (tmp > 10)
+		return tmp + 1
+	else
+		return tmp - 1
+}
+() real results = new()
+return (ListRec(5, results), results)
+", "(-5, (0, -1, -2, -3, -4))", "Ошибок нет")]
+	[DataRow(@"real Function BuildPath(int n, () real path)
+{
+	if (n <= 0)
+		return 0
+	real tmp = BuildPath(n - 1, path)
+	path.Add(n)
+	return tmp + n
+}
+() real route = new()
+return (BuildPath(3, route), route)
+", "(6, (1, 2, 3))", "Ошибок нет")]
+	[DataRow(@"real Function BuildPath(int n, () real path)
+{
+	path.Add(n)
+	if (n <= 0)
+		return 0
+	real tmp = BuildPath(n - 1, path)
+	return tmp + n
+}
+() real route = new()
+return (BuildPath(3, route), route)
+", "(6, (3, 2, 1, 0))", "Ошибок нет")]
 	[DataRow(@"var x = 5
 return ++x
 ", "5", "Error 2039 in line 2 at position 7: the prefix increment/decrement operators (\"++x\") were removed from Unvariable"

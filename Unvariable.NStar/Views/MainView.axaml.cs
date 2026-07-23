@@ -36,7 +36,7 @@ public partial class MainView : UserControl
 		"const", "Constructor", "continue", DefaultConst, "Delegate", "delete", "Destructor", "else", "Enum", "Event", "Extent",
 		"extern", False, "for", "foreach", "Function", "if", "Interface", "internal", "lock", "loop", "Megaclass",
 		"multiconst", "Namespace", "new", NullString, "Operator", "out", "override", "params", "private", "protected",
-		"public", "readonly", "ref", "repeat", ReturnString, "sealed", "static", "Struct", "switch", "this", "throw", "true",
+		"public", "readonly", "ref", RepeatString, ReturnString, "sealed", "static", "Struct", "switch", "this", "throw", "true",
 		"using", WhileString, "and", "or", "xor", "is", "typeof", "sin", "cos", "tan", "asin", "acos", "atan", "ln",
 		"Infty", "Uncty", "Pi", "E", "CloseOnReturnWith", "pow", "tetra", "penta", "hexa").AddRange(PrimitiveTypes.Keys)
 		.AddRange(ExtraTypes.Convert(x => x.Key.Namespace.Concat(".").AddRange(x.Key.Type)))

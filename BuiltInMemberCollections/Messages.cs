@@ -112,7 +112,7 @@ public static class Messages
 			0x203D => "the constant must have a value",
 			0x2048 => "goto is a bad operator, it worsens the organization of the code;" +
 				" Unvariable refused from its using intentionally",
-			0x4000 => "internal compiler error",
+			0x4000 => $"internal compiler error #{parameters[0]}",
 			0x4001 => $"the identifier \"{parameters[0]}\" is not defined in this location",
 			0x4002 => "cannot apply this operator to this constant",
 			0x4003 => "cannot compute factorial of this constant",
@@ -284,10 +284,17 @@ public static class Messages
 			0x801B => "the name of the namespace, type, function, extent, constant, lambda, list of lambdas,"
 				+ " dictionary of lambdas or non-private and non-protected property starts with lower case letter",
 			0x801C => "type inside the type inside the type detected",
-			0x801D => "complicated, spaghetti-like recursional dependencies detected",
+			0x801D => $"the functions \"{parameters[0]}\" and \"{parameters[1]}\" call each other in the indirect recursion;" +
+				" processing of the indirect recursion is slow and may lead to hard-catchable bugs",
 			0x801E => "the previous pattern has already processed all the possible variants of key; this one is redundant",
 			0x801F => $"the operator combination \"{parameters[0]}\" and \"{parameters[1]}\" may work not as intended" +
 				" - consider using parentheses for clarification",
+			0x8020 => "if you wanted to create an optimized recursion," +
+				" make so many parameters in the call as in the function, without \"params\"," +
+				" otherwise the optimization will not work",
+			0x8021 => "if you wanted to create an optimized recursion," +
+				" place the call directly in the function core block, without any conditions, loops, try-catch or subblocks," +
+				" otherwise the optimization will not work",
 			0x9000 => "unexpected end of code reached; expected: single quote",
 			0x9001 => "there must be a single character or a single escape-sequence in the single quotes",
 			0x9002 => "unexpected end of code reached; expected: double quote",
