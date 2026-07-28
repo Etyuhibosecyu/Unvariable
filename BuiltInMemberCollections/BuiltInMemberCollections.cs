@@ -18,6 +18,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using NStar.BufferLib;
+using NStar.MathLib.Extras;
 using NStar.Mpir;
 using NStar.ParallelHS;
 using NStar.RemoveDoubles;
@@ -188,8 +189,15 @@ public static class BuiltInMemberCollections
 		{ (SystemName, nameof(OverflowException)), typeof(OverflowException) },
 		{ (SystemName, nameof(Predicate<>)), typeof(Predicate<>) },
 		{ (SystemName, nameof(ReadOnlySpan<>)), typeof(ReadOnlySpan<>) },
+		{ (SystemName, nameof(RedStarLinq)), typeof(RedStarLinq) },
+		{ (SystemName, nameof(RedStarLinqExtras)), typeof(RedStarLinqExtras) },
+		{ (SystemName, nameof(RedStarLinqParallel)), typeof(RedStarLinqParallel) },
+		{ (SystemName, nameof(RedStarLinqMath)), typeof(RedStarLinqMath) },
+		{ (SystemName, nameof(RedStarLinqMathExtras)), typeof(RedStarLinqMathExtras) },
+		{ (SystemName, nameof(RedStarLinqRemoveDoubles)), typeof(RedStarLinqRemoveDoubles) },
 		{ (SystemName, nameof(Span<>)), typeof(Span<>) },
 		{ (SystemCollections, nameof(Chain)), typeof(Chain) },
+		{ (SystemCollections, nameof(Slice<>)), typeof(Slice<>) },
 		{ (SystemGlobalization, nameof(IFormatProvider)), typeof(IFormatProvider) },
 		{ (SystemGlobalization, nameof(NumberStyles)), typeof(NumberStyles) },
 		{ (SystemThreading, nameof(CancellationToken)), typeof(CancellationToken) },
@@ -214,12 +222,7 @@ public static class BuiltInMemberCollections
 	/// </summary>
 	public static Mirror<(String Namespace, String Type), Type> IOTypes { get; } = new()
 	{
-		{ (SystemName, nameof(RedStarLinq)), typeof(RedStarLinq) },
 		{ (SystemName, nameof(RedStarLinqDictionaries)), typeof(RedStarLinqDictionaries) },
-		{ (SystemName, nameof(RedStarLinqExtras)), typeof(RedStarLinqExtras) },
-		{ (SystemName, nameof(RedStarLinqParallel)), typeof(RedStarLinqParallel) },
-		{ (SystemName, nameof(RedStarLinqMath)), typeof(RedStarLinqMath) },
-		{ (SystemName, nameof(RedStarLinqRemoveDoubles)), typeof(RedStarLinqRemoveDoubles) },
 		{ (SystemCollections, nameof(BaseDictionary<,,>)), typeof(BaseDictionary<,,>) },
 		{ (SystemCollections, nameof(BaseHashSet<,>)), typeof(BaseHashSet<,>) },
 		{ (SystemCollections, nameof(BaseIndexable<,>)), typeof(BaseIndexable<,>) },
@@ -243,7 +246,6 @@ public static class BuiltInMemberCollections
 		{ (SystemCollections, nameof(Mirror<,>)), typeof(Mirror<,>) },
 		{ (SystemCollections, nameof(ParallelHashSet<>)), typeof(ParallelHashSet<>) },
 		{ (SystemCollections, nameof(Queue<>)), typeof(Queue<>) },
-		{ (SystemCollections, nameof(Slice<>)), typeof(Slice<>) },
 		{ (SystemCollections, nameof(SortedDictionary<,>)), typeof(SortedDictionary<,>) },
 		{ (SystemCollections, nameof(SortedSet<>)), typeof(SortedSet<>) },
 		{ (SystemCollections, nameof(Stack<>)), typeof(Stack<>) },
@@ -1258,6 +1260,9 @@ public static class BuiltInMemberCollections
 		var namespaces = split.Convert(x => new Block(BlockType.Namespace, x, 1));
 		return new(namespaces);
 	}
+
+	public static Slice<ExtendedMethodParameter> ProperParameters(this UserDefinedMethodOverload function) =>
+		function.Parameters.GetSlice((function.Attributes & FunctionAttributes.Extent) != 0 ? 1 : 0);
 }
 
 public class ViewModelBase : ReactiveObject

@@ -4,11 +4,11 @@ global using NStar.Linq;
 global using System;
 global using System.Diagnostics;
 global using System.Reflection;
+global using static NStar.Core.Extents;
+global using static System.Math;
 global using static Unvariable.NStar.BuiltInMemberCollections;
 global using static Unvariable.NStar.NStarType;
 global using static Unvariable.NStar.TypeChecks;
-global using static NStar.Core.Extents;
-global using static System.Math;
 global using G = System.Collections.Generic;
 global using String = NStar.Core.String;
 using NStar.EasyEvalLib;
@@ -16,6 +16,7 @@ using NStar.Mpir;
 using NStar.ParallelHS;
 using NStar.SortedSets;
 using NStar.TreeSets;
+using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
@@ -24,9 +25,7 @@ namespace Unvariable.NStar;
 
 public static class TypeConverters
 {
-	private static readonly Random random = new();
-	private static readonly String DateTime = nameof(DateTime);
-	private static readonly List<String> CollectionTypesList = [nameof(Buffer), nameof(Dictionary<,>),
+	public static readonly ImmutableArray<String> CollectionTypesList = [nameof(Buffer), nameof(Dictionary<,>),
 		nameof(FastDelHashSet<>), nameof(FuncDictionary<,>), "HashTable",
 		nameof(ICollection), nameof(G.IEnumerable<>), nameof(IList), nameof(IReadOnlyCollection<>), nameof(IReadOnlyList<>),
 		nameof(LimitedQueue<>), nameof(G.LinkedList<>), nameof(G.LinkedListNode<>), nameof(ListHashSet<>),
@@ -34,6 +33,8 @@ public static class TypeConverters
 		nameof(Queue<>), nameof(ParallelHashSet<>), nameof(ReadOnlyMemory<>), nameof(ReadOnlySpan<>),
 		nameof(Slice<>), nameof(SortedDictionary<,>), nameof(SortedSet<>), nameof(Span<>), nameof(Stack<>),
 		nameof(TreeHashSet<>), nameof(TreeSet<>)];
+	private static readonly Random random = new();
+	private static readonly String DateTime = nameof(DateTime);
 	private static readonly Dictionary<Type, bool> memoizedTypes = [];
 	private static readonly Dictionary<String, Type> memoizedExtraTypes = [];
 
@@ -455,7 +456,8 @@ public static class TypeConverters
 				return true;
 			}
 			else if (SourceDepth <= DestinationDepth + 1
-				&& SourceLeafType.Equals(StringType) && DestinationLeafType.Equals(CharType)
+				&& (SourceLeafType.Equals(StringType) || SourceLeafType.Equals(UnsafeStringType))
+				&& DestinationLeafType.Equals(CharType)
 				|| SourceDepth <= DestinationDepth + 1 && SourceLeafType.Equals(RangeType)
 				&& DestinationLeafType.Equals(IntType) && TypesAreCompatible(ChainType,
 				new(IEnumerableBlockStack, [new("type", 0, []) { Extra = DestinationLeafType }]), out warning,
@@ -754,12 +756,15 @@ public static class TypeConverters
 			var split = SplitType(NStarType.MainType);
 			if (TypeExists(split, out var netType))
 			{
-				if (netType == typeof(Task<>) && NStarType.ExtraTypes.Length == 1 && NStarType.ExtraTypes[0].Name == "type"
-					&& NStarType.ExtraTypes[0].Extra is NStarType InnerNStarType && InnerNStarType.Equals(NullType))
+				if (netType == typeof(Task<>)
+					&& (NStarType.ExtraTypes.Length == 0
+					|| NStarType.ExtraTypes.Length == 1 && NStarType.ExtraTypes[0].Name == "type"
+					&& NStarType.ExtraTypes[0].Extra is NStarType InnerNStarType && InnerNStarType.Equals(NullType)))
 					return typeof(Task);
-				else if (netType == typeof(ValueTask<>) && NStarType.ExtraTypes.Length == 1
-					&& NStarType.ExtraTypes[0].Name == "type"
-					&& NStarType.ExtraTypes[0].Extra is NStarType ValueInnerNStarType && ValueInnerNStarType.Equals(NullType))
+				else if (netType == typeof(ValueTask<>)
+					&& (NStarType.ExtraTypes.Length == 0
+					|| NStarType.ExtraTypes.Length == 1 && NStarType.ExtraTypes[0].Name == "type"
+					&& NStarType.ExtraTypes[0].Extra is NStarType ValueInnerNStarType && ValueInnerNStarType.Equals(NullType)))
 					return typeof(ValueTask);
 				else if (netType.ContainsGenericParameters)
 					return netType.MakeGenericType(NStarType.ExtraTypes.ToArray(x => TypeMapping(x.Value)));
@@ -931,6 +936,11 @@ public static class TypeConverters
 				}), .. typeGenericArguments.GetSlice(..^1).Convert((x, index) =>
 				new TreeBranch("type", 0, []) { Extra = TypeMappingBack(x, genericArguments, extraTypes) })]));
 		}
+		if (netType.FullName is not null && netType.GetGenericArguments().Length == 1
+			&& typeof(G.IEnumerable<>).MakeGenericType(netType.GetGenericArguments()).IsAssignableFrom(netType)
+			&& extraTypes.Length == 2 && extraTypes[0].Name != "type" && extraTypes[0].Extra is null
+			&& int.TryParse(extraTypes[0].Name.AsSpan(), out var n))
+			return new(ListBlockStack, extraTypes);
 		int foundIndex;
 		if ((foundIndex = genericArguments.FindIndex(x => x.Name == netType.Name)) >= 0)
 			netType = TypeMapping(extraTypes[foundIndex]);
@@ -1024,15 +1034,15 @@ public static class TypeConverters
 
 	public static Type ReplaceExtraNetType(Type originalType, (Type ExtraType, Type TypeToInsert) pattern)
 	{
-		if (originalType.Equals(pattern.ExtraType))
-			return pattern.TypeToInsert;
+		if (originalType.Name.Equals(pattern.ExtraType.Name))
+			return pattern.ExtraType.IsGenericMethodParameter || pattern.ExtraType.IsGenericParameter
+				? pattern.TypeToInsert : pattern.ExtraType;
 		else
 		{
 			var genericArguments = originalType.GetGenericArguments();
 			if (genericArguments.Length == 0)
 				return originalType;
-			else
-				return originalType.GetGenericTypeDefinition().MakeGenericType([.. genericArguments.Convert(x =>
+			return originalType.GetGenericTypeDefinition().MakeGenericType([.. genericArguments.Convert(x =>
 				ReplaceExtraNetType(x, pattern))]);
 		}
 	}
@@ -1046,13 +1056,23 @@ public static class TypeConverters
 		{
 			var genericArgument = genericArguments[i];
 			var parameterType = parameterTypes[i];
-			if (!parameterType.IsGenericType)
+			if (parameterType == typeof(String))
+			{
+				result.Add((genericArgument, /*typeof(G.IEnumerable<>).IsAssignableFrom(genericArgument)
+					? */typeof(char)/* : typeof(String)*/));
 				continue;
+			}
+			if (!parameterType.IsGenericType)
+			{
+				if (parameterType != typeof(void))
+					result.Add((genericArgument, parameterType));
+				continue;
+			}
 			var parameterGenericArguments = parameterType.GetGenericTypeDefinition().GetGenericArguments();
 			var index = parameterGenericArguments.FindIndex(x => x.Name == genericArgument.Name);
 			if (index != -1)
 			{
-				result.Add((genericArgument, parameterType.GenericTypeArguments[index]));
+				result.Add((genericArgument, parameterType.GetGenericArguments()[index]));
 				continue;
 			}
 			result.AddRange(GetReplacementPatterns(genericArgument.GetGenericArguments(),

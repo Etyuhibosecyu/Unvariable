@@ -58,6 +58,7 @@ public enum FunctionAttributes
 	New = 192,
 	Async = 256,
 	IO = 512,
+	Extent = 1024,
 	Wrong = -2147483648,
 }
 

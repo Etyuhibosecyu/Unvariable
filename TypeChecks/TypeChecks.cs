@@ -105,6 +105,8 @@ public static class TypeChecks
 					|| ImportedTypes.TryGetValue((new BlockStack(sourceType.MainType.SkipLast(1)).ToString(),
 					sourceBlock.Name), out sourceNetType)))
 				return false;
+			if (sourceNetType == typeof(void))
+				return false;
 			if (sourceNetType.GetGenericArguments().Length != 0)
 				return false;
 			if (!destinationType.MainType.TryPeek(out var destinationBlock))

@@ -1719,7 +1719,7 @@ return x;", "null", @"Wreck 901E in line 1 at position 15: the IO context can be
 }
 var x = 5;
 x += 3;
-return x;", "null", @"Wreck 9019 in line 3 at position 8: the IO type ""System.RedStarLinq"" cannot be used outside of the IO context
+return x;", "8", @"Error 4028 in line 3 at position 28: incompatibility between the type of the parameter of the call ""byte[5]"" and all possible types of the parameter of the function (""System.Collections.IEnumerable[T]"")
 ")]
 	[DataRow(@"IO int Function F(int n)
 {
@@ -1728,7 +1728,7 @@ return x;", "null", @"Wreck 9019 in line 3 at position 8: the IO type ""System.R
 }
 var x = 5;
 x += 3;
-return x;", "null", @"Wreck 9019 in line 3 at position 8: the IO type ""System.RedStarLinq"" cannot be used outside of the IO context
+return x;", "8", @"Error 4028 in line 3 at position 28: incompatibility between the type of the parameter of the call ""byte[5]"" and all possible types of the parameter of the function (""System.Collections.IEnumerable[T]"")
 ")]
 	[DataRow(@"IO null Function F(int n)
 {
@@ -1736,7 +1736,8 @@ return x;", "null", @"Wreck 9019 in line 3 at position 8: the IO type ""System.R
 }
 var x = 5;
 x += 3;
-return x;", "8", "Ошибок нет")]
+return x;
+", "8", "Ошибок нет")]
 	[DataRow(@"IO int Function F(int n)
 {
 	(IO System.RedStarLinq).ToList[int]((5, 10, 15, 20, 25));
@@ -1744,7 +1745,8 @@ return x;", "8", "Ошибок нет")]
 }
 var x = 5;
 x += 3;
-return x;", "8", "Ошибок нет")]
+return x;
+", "8", "Ошибок нет")]
 	[DataRow(@"null Function F(int n)
 {
 	(IO System.RedStarLinq).ToList[int]((5, 10, 15, 20, 25));
@@ -1914,7 +1916,7 @@ return F()
 	return list
 }
 return F()
-", NullString, @"Wreck 901F in line 4 at position 9: the assignment to the expression, other than the declaration or the single variable, cannot be used outside of the IO context
+", NullString, @"Wreck 901A in line 4 at position 9: the assignment to the expression, other than the declaration or the single variable, cannot be used outside of the IO context
 ")]
 	[DataRow(@"() int Function F()
 {
@@ -1923,7 +1925,7 @@ return F()
 	return list
 }
 return F()
-", NullString, @"Wreck 901F in line 4 at position 9: the assignment to the expression, other than the declaration or the single variable, cannot be used outside of the IO context
+", NullString, @"Wreck 901A in line 4 at position 9: the assignment to the expression, other than the declaration or the single variable, cannot be used outside of the IO context
 ")]
 	[DataRow(@"IO () int Function F()
 {
@@ -2351,6 +2353,315 @@ return (BuildPath(3, route), route)
 () real route = new()
 return (BuildPath(3, route), route)
 ", "(6, (3, 2, 1, 0))", "Ошибок нет")]
+	[DataRow(@"int Function F(int x)
+{
+	while (x < 0)
+	{
+		if (x % 2 == 0)
+			return 0;
+		else
+			return 1;
+	}
+	x++;
+}
+return F(-5);
+", "0", @"Error 402A in line 3 at position 1: this function or lambda must return the value on all execution paths
+")]
+	[DataRow(@"int Function F(int x)
+{
+	loop
+	{
+		if (x % 2 == 0)
+			return 0;
+		else
+			return 1;
+	}
+	x++;
+}
+return F(-5);
+", "1", @"Warning 8005 in line 10 at position 1: the unreachable code has been detected
+")]
+	[DataRow(@"int Function F(int x)
+{
+	if (x < 0)
+	{
+		if (x % 2 == 0)
+			return 0;
+		else
+			return 1;
+	}
+	else
+	{
+		x++;
+		if (x > 1)
+		{
+			for (int x in Chain(1, 20))
+			{
+				x++;
+				return x;
+			}
+		}
+	}
+	return x * (x +/*=*/ 1);
+}
+return (F(-5), F(3), F(0));
+", "(1, 5, 2)", @"Error 4013 in line 15 at position 8: the variable ""x"" is already defined in this location or in the location that contains this in line 1 at position 15
+")]
+	[DataRow(@"int Function ForLoopFunction(list() int list)
+{
+	for (int i in Chain(1, list.Length))
+		if (list[i] > 0)
+			return list[i];
+}
+", NullString, @"Error 402A in line 3 at position 1: this function or lambda must return the value on all execution paths
+")]
+	[DataRow(@"int Function ComplexFunction(int x, list() int list)
+{
+	if (x > 0)
+	{
+		for (int i in Chain(1, list.Length))
+			if (list[i] > x)
+				return list[i];
+	}
+	else
+	{
+		while (x < 10)
+			x++;
+	}
+	if (x % 2 == 0)
+		return x;
+}
+", NullString, @"Error 402A in line 3 at position 1: this function or lambda must return the value on all execution paths
+")]
+	[DataRow(@"using System;
+Func[bool, int] isPrime = (number) => {
+	if (number < 2)
+		return false;
+	for (int i in Chain(2, number - 2)) {
+		if(number % i == 0) return false;
+	}
+	return true;
+};
+return (isPrime(1), isPrime(2), isPrime(3), isPrime(4), isPrime(5), isPrime(6), isPrime(7), isPrime(8));
+", "(false, true, true, false, true, false, true, false)", "Ошибок нет")]
+	[DataRow(@"() int list = new();
+for (int i in Chain(0, 10)) while (i * i < 10)
+{
+	list.Add(i);
+}
+return list;
+", "(0, 1, 2, 3)", "Ошибок нет")]
+	[DataRow(@"() int list = new();
+for (int i in Chain(0, 10)) while! (i * i >= 10)
+{
+	list.Add(i);
+}
+return list;
+", "(0, 1, 2, 3)", "Ошибок нет")]
+	[DataRow(@"() int list = new();
+for (int i in Chain(0, 10)) while (i * i % 20 < 10)
+{
+	list.Add(i);
+}
+return list;
+", "(0, 1, 2, 3)", "Ошибок нет")]
+	[DataRow(@"() int list = new();
+for (int i in Chain(0, 10)) while! (i * i % 20 >= 10)
+{
+	list.Add(i);
+}
+return list;
+", "(0, 1, 2, 3)", "Ошибок нет")]
+	[DataRow(@"int n = 0;
+for (i in 1..1000)
+{
+	n++;
+}
+return n;
+", "1000", "Ошибок нет")]
+	[DataRow(@"() int list = new();
+for (i in 1..10) while (i * i < 10)
+{
+	list.Add(i);
+}
+return list;
+", "(1, 2, 3)", "Ошибок нет")]
+	[DataRow(@"() int list = new();
+for (i in 1..10) while! (i * i >= 10)
+{
+	list.Add(i);
+}
+return list;
+", "(1, 2, 3)", "Ошибок нет")]
+	[DataRow(@"() int list = new();
+for (i in 1..10) while (i * i % 20 < 10)
+{
+	list.Add(i);
+}
+return list;
+", "(1, 2, 3)", "Ошибок нет")]
+	[DataRow(@"() int list = new();
+for (i in 1..10) while! (i * i % 20 >= 10)
+{
+	list.Add(i);
+}
+return list;
+", "(1, 2, 3)", "Ошибок нет")]
+	[DataRow(@"() int list = new();
+for (i in 0..10)
+{
+	list.Add(i);
+}
+return list;
+", "()", @"Error 4082 in line 2 at position 11: the index operator and the range operator work only with the positive numbers
+")]
+	[DataRow(@"() int list = new();
+for (i in ^10..^0)
+{
+	list.Add(i);
+}
+return list;
+", "()", @"Error 4082 in line 2 at position 15: the index operator and the range operator work only with the positive numbers
+")]
+	[DataRow(@"() int list = new();
+for (i in 0..^0)
+{
+	list.Add(i);
+}
+return list;
+", "()", @"Error 4082 in line 2 at position 13: the index operator and the range operator work only with the positive numbers
+Error 4082 in line 2 at position 11: the index operator and the range operator work only with the positive numbers
+")]
+	[DataRow(@"using System
+return RedStarLinq.ToList[char](""Hello, world!"").Convert(x => x + 1)
+", "(73, 102, 109, 109, 112, 45, 33, 120, 112, 115, 109, 101, 34)", "Ошибок нет")]
+	[DataRow(@"using System
+return ""Hello, world!"".ToList[char]().Convert(x => x + 1)
+", "(73, 102, 109, 109, 112, 45, 33, 120, 112, 115, 109, 101, 34)", "Ошибок нет")]
+	[DataRow(@"using System
+return ""Hello, world!"".ToList[char]().Filter(x => x + 1)
+", "()", @"Error 4014 in line 2 at position 50: cannot convert from the type ""char"" to the type ""bool""
+")]
+	[DataRow(@"() real nums = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+var evens = nums.Filter(x => x % 2 == 0)
+// evens == [2, 4, 6, 8, 10]
+var large = nums.Filter(x => x > 7)
+// large == [8, 9, 10]
+return (evens, large)
+", "((2, 4, 6, 8, 10), (8, 9, 10))", "Ошибок нет")]
+	[DataRow(@"() real empty = new()
+empty = empty.Filter(x => true)
+() real nothing = (1, 2, 3)
+nothing = nothing.Filter(x => false)
+return (empty, nothing)
+", "((), ())", "Ошибок нет")]
+	[DataRow(@"() real nums = (1, 2, 3, 4)
+var doubled = nums.Convert(x => x * 2)
+var squared = nums.Convert(x => x * x)
+return (doubled, squared)
+", "((2, 4, 6, 8), (1, 4, 9, 16))", "Ошибок нет")]
+	[DataRow(@"() int ints = (1, 2, 3)
+() string strs = ints.Convert(x => x.ToUnsafeString().ToNString()).ToList()
+return strs
+", @"(""1"", ""2"", ""3"")", "Ошибок нет")]
+	[DataRow(@"() real nums = (1, 2, 3, 4, 5)
+real sumViaProgression = nums.Progression(0r, (acc, x) => acc + x)
+real productViaProgression = nums.Progression(1r, (acc, x) => acc * x)
+return (sumViaProgression, productViaProgression)
+", "(15, 120)", "Ошибок нет")]
+	[DataRow(@"() real empty = new()
+real zero = empty.Progression(0r, (acc, x) => acc + x)
+real one = empty.Progression(1r, (acc, x) => acc * x)
+return (zero, one)
+", "(0, 1)", "Ошибок нет")]
+	[DataRow(@"() real nums = (1, 2, 3, 4, 5)
+real s = nums.Sum()
+return s
+", "15", "Ошибок нет")]
+	[DataRow(@"() real single = 42
+real singleSum = single.Sum()
+() real empty = new()
+real emptySum = empty.Sum()
+return (singleSum, emptySum)
+", "(42, 0)", "Ошибок нет")]
+	[DataRow(@"() real nums = (1, 2, 3, 4)
+real p = nums.Product()
+return p
+", "24", "Ошибок нет")]
+	[DataRow(@"() real withZero = (1, 2, 0, 4)
+real hasZero = withZero.Product()
+() real negatives = (-1, -2, -3)
+real negProd = negatives.Product()
+return (hasZero, negProd)
+", "(0, -6)", "Ошибок нет")]
+	[DataRow(@"() real nums = (1, 2, 3, 4, 5, 6)
+real result = nums.Filter(x => x % 2 == 0).Convert(x => x * 2).Sum()
+return result
+", "24", "Ошибок нет")]
+	[DataRow(@"() real single = (42.0)
+() real singleJoined = single.ConvertAndJoin(x => new(x, x + 1)).ToList()
+() real nums = (1, 2, 3, 4, 5, 6)
+real numsJoined = nums.Filter(x => x % 2 == 0).Convert(x => x * 2).ConvertAndJoin(x => new(x, x + 1)).Sum()
+return (singleJoined, numsJoined)
+", "((42, 43), 51)", "Ошибок нет")]
+	[DataRow(@"() real single = (42.0)
+() real singleJoined = single.ConvertAndJoin[real, real](x => new(x, x + 1)).ToList()
+() real nums = (1, 2, 3, 4, 5, 6)
+real numsJoined = nums.Filter(x => x % 2 == 0).Convert(x => x * 2).ConvertAndJoin[real, real](x => new(x, x + 1)).Sum()
+return (singleJoined, numsJoined)
+", "((42, 43), 51)", "Ошибок нет")]
+	[DataRow(@"() real nums = (1, 2, 3, 4, 5)
+bool hasNegative = nums.Any(x => x < 0)
+bool allPositive = nums.All(x => x > 0)
+return (hasNegative, allPositive)
+", "(false, true)", "Ошибок нет")]
+	[DataRow(@"() real nums = (10, 20, 30, 40)
+real firstBig = nums.Find(x => x > 25)
+real maybe = nums.Find(x => x > 100)
+return (firstBig, maybe)
+", "(30, 0)", "Ошибок нет")]
+	[DataRow(@"using System.Collections
+() real nums = (1, 2, 3, 4, 5, 6, 7)
+Slice[real] firstThree = nums.Take(3)
+Slice[real] afterTwo = nums.Skip(2)
+Slice[real] combo = nums.Skip(1).Take(3)
+return (firstThree, afterTwo, combo)
+", "((1, 2, 3), (3, 4, 5, 6, 7), (2, 3, 4))", "Ошибок нет")]
+	[DataRow(@"() real nums = (1, 2, 3)
+real r = nums.NonExistent(x => true)
+", "null", @"Error 4033 in line 2 at position 14: the type ""list"" does not contain member ""NonExistent""
+")]
+	[DataRow(@"real x = 42
+() real r = x.Filter(v => v > 0)
+", "null", @"Error 4033 in line 2 at position 14: the type ""real"" does not contain member ""Filter""
+")]
+	[DataRow(@"() real nums = (1, 2, 3)
+real r = nums.Filter(true)
+", "null", @"Error 4028 in line 2 at position 21: incompatibility between the type of the parameter of the call ""bool"" and all possible types of the parameter of the function (""System.Func[bool, real]"", ""System.Func[bool, real, int]"")
+")]
+	[DataRow(@"() real nums = (1, 2, 3, 4)
+real r = nums.Filter(x => x > 0).NonExistent(x => x * 2).Sum()
+", "null", @"Error 4033 in line 2 at position 33: the type ""System.Collections.IEnumerable"" does not contain member ""NonExistent""
+")]
+	[DataRow(@"() real nums = (1, 2, 3)
+() real bad = nums.Filter()
+() real bad2 = nums.Filter(x => x > 0, true)
+", "null", @"Error 4022 in line 2 at position 25: the function ""Filter"" must have 1 parameters
+Error 4022 in line 3 at position 27: the function ""Filter"" must have 1 parameters
+")]
+	[DataRow(@"() int nums = (1, 2, 3)
+real r = nums.Progression(""hello"", (acc, x) => acc + x)
+return r
+", "0", @"Error 4014 in line 2 at position 47: cannot convert from the type ""int"" to the type ""char""
+Error 4026 in line 2 at position 35: incompatibility between the type of the parameter of the call ""string"" and the type of the parameter of the function ""char""
+")]
+	[DataRow(@"() real nums = (1.0, 2.0, 3.0)
+real r = nums.Progression(0r, (acc, x) => ""oops"")
+return r
+", "0", @"Error 4014 in line 2 at position 42: cannot convert from the type ""string"" to the type ""real""
+")]
+	[DataRow(@"return ((5..10).ToList(), (..3).ToList(), (^10..^5).ToList(), (^3..).ToList(), (3..^3).Length, (..).Length)
+", "((5, 6, 7, 8, 9, 10), (1, 2, 3), (2147483638, 2147483639, 2147483640, 2147483641, 2147483642, 2147483643), (2147483645, 2147483646, 2147483647), 2147483643, 2147483647)", "Ошибок нет")]
 	[DataRow(@"var x = 5
 return ++x
 ", "5", "Error 2039 in line 2 at position 7: the prefix increment/decrement operators (\"++x\") were removed from Unvariable"

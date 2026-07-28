@@ -247,14 +247,9 @@ public static class MemberChecks
 	}
 
 	public static bool MethodExists(NStarType container, String name, List<NStarType> callParameterTypes,
-		[MaybeNullWhen(false)] out UserDefinedMethodOverloads functions)
+		List<NStarType> typeParameters, [MaybeNullWhen(false)] out UserDefinedMethodOverloads functions)
 	{
-		var containerType = SplitType(container.MainType);
-		if (!TypeExists(containerType, out var netType))
-		{
-			functions = [];
-			return false;
-		}
+		var netType = TypeMapping(container);
 		if (container.ExtraTypes.Length == 0)
 		{
 			if (netType == typeof(Task<>))
@@ -262,11 +257,14 @@ public static class MemberChecks
 			else if (netType == typeof(ValueTask<>))
 				netType = typeof(ValueTask);
 		}
-		var callParameterNetTypes = callParameterTypes.ToArray(TypeMapping);
+		var callParameterNetTypes = typeParameters.Concat(callParameterTypes).ToArray(TypeMapping);
 		var validity = int.MinValue;
-		var methods = netType.GetMethods().FindAllMax(x =>
+		var methods = netType.GetMethods().Filter(x => x.Name == name).Concat(ExtraTypes.Values
+			.ConvertAndJoin(x => x.IsAbstract && x.IsSealed && x.GetGenericArguments().Length == 0 ? x.GetMethods()
+			.Filter(x => x.Name == name && x.GetParameters().Length != 0 && x.IsDefined(typeof(ExtensionAttribute), true))
+			: [])).FindAllMax(x =>
 		{
-			var currentValidity = GetMethodValidity(name, x, callParameterNetTypes);
+			var currentValidity = GetMethodValidity(name, netType, x, callParameterNetTypes);
 			if (currentValidity > validity)
 				validity = currentValidity;
 			return currentValidity;
@@ -280,7 +278,11 @@ public static class MemberChecks
 			if (Attribute.IsDefined(method, typeof(ObsoleteAttribute)))
 				continue;
 			var genericArguments = method.GetGenericArguments();
-			var patterns = GetReplacementPatterns(genericArguments, callParameterNetTypes);
+			var extentOffset = (method.DeclaringType is null
+				|| method.DeclaringType.IsAbstract && method.DeclaringType.IsSealed)
+				&& method.DeclaringType != netType ? 1 : 0;
+			var patterns = GetReplacementPatterns(genericArguments,
+				extentOffset == 1 ? [.. callParameterNetTypes.Prepend(netType)] : callParameterNetTypes);
 			var returnNetType = method.ReturnType;
 			var parameters = method.GetParameters();
 			var functionParameterTypes = parameters.ToArray(x => x.ParameterType);
@@ -290,6 +292,9 @@ public static class MemberChecks
 				for (var j = 0; j < functionParameterTypes.Length; j++)
 					functionParameterTypes[j] = ReplaceExtraNetType(functionParameterTypes[j], patterns[i]);
 			}
+			if (extentOffset == 1 && functionParameterTypes[0] != typeof(void)
+				&& !functionParameterTypes[0].IsAssignableFrom(netType))
+				continue;
 			var goodIndex = parameters.FindIndex(x => (x.ParameterType.Name.Contains(nameof(List<>))
 				|| x.ParameterType.Name.Contains(nameof(G.IEnumerable<>)))
 				&& !Attribute.IsDefined(x, typeof(ParamArrayAttribute)));
@@ -303,7 +308,8 @@ public static class MemberChecks
 				(method.IsAbstract ? FunctionAttributes.Abstract : 0) | (method.IsStatic ? FunctionAttributes.Static : 0)
 				| (method.ReturnType.FullName is not null
 				&& (method.ReturnType.FullName.StartsWith("System.Threading.Tasks.Task")
-				|| method.ReturnType.FullName.StartsWith("System.Threading.Tasks.ValueTask")) ? FunctionAttributes.Async : 0),
+				|| method.ReturnType.FullName.StartsWith("System.Threading.Tasks.ValueTask")) ? FunctionAttributes.Async : 0)
+				| (extentOffset == 1 ? FunctionAttributes.Extent : 0),
 				new(functionParameterTypes.ToList((x, index) => new ExtendedMethodParameter(TypeMappingBack(x,
 				netType.GetGenericArguments(), container.ExtraTypes), parameters[index].Name ?? "x",
 				(parameters[index].IsOptional ? ParameterAttributes.Optional : 0)
@@ -315,18 +321,21 @@ public static class MemberChecks
 		return true;
 	}
 
-	private static int GetMethodValidity(String? name, MethodBase x, Type[] callParameterNetTypes)
+	private static int GetMethodValidity(String? name, Type netType, MethodBase method, Type[] callParameterNetTypes)
 	{
-		if (name is not null && x.Name != name.ToString())
+		if (name is not null && method.Name != name.ToString())
 			return int.MinValue;
-		var obsolete = x.GetCustomAttribute<ObsoleteAttribute>(false);
+		var obsolete = method.GetCustomAttribute<ObsoleteAttribute>(false);
 		if (obsolete is not null && obsolete.IsError)
 			return 0;
-		if (CreateVar(x.GetParameters(), out var functionParameters).Length < callParameterNetTypes.Length)
+		var extentOffset = (method.DeclaringType is null
+			|| method.DeclaringType.IsAbstract && method.DeclaringType.IsSealed)
+			&& method.DeclaringType != netType ? 1 : 0;
+		if (CreateVar(method.GetParameters(), out var functionParameters).Length < callParameterNetTypes.Length + extentOffset)
 			return 0;
-		if (!functionParameters.Skip(callParameterNetTypes.Length).All(y => y.IsOptional))
+		if (!functionParameters.Skip(callParameterNetTypes.Length + extentOffset).All(y => y.IsOptional))
 			return 0;
-		if (x.Name == nameof(name.AddRange) && functionParameters.Length == 1)
+		if (method.Name == nameof(name.AddRange) && functionParameters.Length == 1 && extentOffset == 0)
 		{
 			if (functionParameters[0].ParameterType.Name != "List`1")
 				return 0;
@@ -338,7 +347,9 @@ public static class MemberChecks
 				return 0;
 			return functionParameters.Length;
 		}
-		var index = (functionParameters, callParameterNetTypes).Combine().FindIndex(x => !IsValidParameter(x));
+		var index = (functionParameters,
+				extentOffset == 1 ? [.. callParameterNetTypes.Prepend(netType)] : callParameterNetTypes)
+			.Combine().FindIndex(x => !IsValidParameter(x));
 		return index >= 0 ? index : functionParameters.Length;
 	}
 
@@ -505,11 +516,11 @@ public static class MemberChecks
 	}
 
 	public static bool UserDefinedFunctionExists(NStarType container, String name, List<NStarType> parameterTypes,
-		[MaybeNullWhen(false)] out UserDefinedMethodOverloads functions) =>
-		UserDefinedFunctionExists(container, name, parameterTypes, out functions, out _, out _);
+		List<NStarType> typeParameters, [MaybeNullWhen(false)] out UserDefinedMethodOverloads functions) =>
+		UserDefinedFunctionExists(container, name, parameterTypes, typeParameters, out functions, out _, out _);
 
 	public static bool UserDefinedFunctionExists(NStarType container, String name, List<NStarType> callParameterTypes,
-		[MaybeNullWhen(false)] out UserDefinedMethodOverloads functions,
+		List<NStarType> typeParameters, [MaybeNullWhen(false)] out UserDefinedMethodOverloads functions,
 		[MaybeNullWhen(false)] out BlockStack matchingContainer, out bool derived)
 	{
 		var mainType = container.MainType;
@@ -524,12 +535,12 @@ public static class MemberChecks
 					derived = false;
 					return false;
 				}
-				else if (MethodExists(userDefinedType.BaseType, name, callParameterTypes, out functions))
+				else if (MethodExists(userDefinedType.BaseType, name, callParameterTypes, typeParameters, out functions))
 				{
 					derived = true;
 					return true;
 				}
-				else if (UserDefinedFunctionExists(userDefinedType.BaseType, name, callParameterTypes,
+				else if (UserDefinedFunctionExists(userDefinedType.BaseType, name, callParameterTypes, typeParameters,
 					out functions, out matchingContainer, out derived))
 					return ProcessUserDefinedMethod(container, callParameterTypes, functions);
 			}
@@ -656,7 +667,7 @@ public static class MemberChecks
 		var validity = int.MinValue;
 		var methods = netType.GetConstructors().FindAllMax(x =>
 		{
-			var currentValidity = GetMethodValidity(null, x, callParameterNetTypes);
+			var currentValidity = GetMethodValidity(null, netType, x, callParameterNetTypes);
 			if (currentValidity > validity)
 				validity = currentValidity;
 			return currentValidity;

@@ -52,11 +52,11 @@ public class CodeSample(String newString)
 		new('?', [new('!', ['='], allowNone: false), EqualLexemTree('>'), EqualLexemTree('<'),
 			'=', '?', '.', '[']), ',', ':', '@', '#', '$', '~', DoubleEqualLexemTree('+'), DoubleEqualLexemTree('-'),
 		EqualLexemTree('*'), EqualLexemTree('/'), EqualLexemTree('%'), new LexemTree('=', ['=', '>']), TripleLexemTree('.')];
-	private static readonly ImmutableArray<string> NoSpaceBefore = [".", ",", "++", "--", ")", "]", ";", "\r\n"];
-	private static readonly ImmutableArray<string> NoSpaceAfter = [".", "!", "~", "#", "(", "[", "$", "\r\n"];
+	private static readonly ImmutableArray<string> NoSpaceBefore = [".", "..", ",", "++", "--", ")", "]", ";", "\r\n"];
+	private static readonly ImmutableArray<string> NoSpaceAfter = [".", "..", "!", "~", "#", "(", "[", "$", "\r\n"];
 	private readonly List<Lexem> lexems = [];
 	private readonly List<String> lexemTexts = [];
-	private readonly List<int> lineStarts = [0];
+	private readonly List<int> lexemFullStarts = [];
 	private readonly String input = newString.Length == 0 ? "return null;" : newString;
 	private int pos, lineStart, nestedConditions;
 	private int lineN = 1;
@@ -153,6 +153,7 @@ public class CodeSample(String newString)
 		{
 			lexems.Add(new(string_, lexemType, lineN, pos - offset - lineStart));
 			lexemTexts.Add(lexemText);
+			lexemFullStarts.Add(pos - offset);
 		}
 		void AddOperatorLexem(String string_) => AddLexem(string_, string_, LexemType.Operator, string_.Length);
 		void AddOtherLexem(String string_) => AddLexem(string_, string_, LexemType.Other, string_.Length);
@@ -329,7 +330,6 @@ public class CodeSample(String newString)
 		var start = pos;
 		lineN++;
 		lineStart = pos;
-		lineStarts.Add(lineStart);
 		SkipSpaces();
 		var rchar = ValidateChar('\r');
 		var nchar = ValidateChar('\n');
@@ -342,7 +342,6 @@ public class CodeSample(String newString)
 		}
 		lineN++;
 		lineStart = pos;
-		lineStarts.Add(lineStart);
 		SkipSpaces();
 		if (IsNotEnd() && (")]},.<>+-!%^&|\r\n".Contains(input[pos])
 			|| input[pos] is '*' or '/' && !(pos + 1 < input.Length && input[pos + 1] is '*' or '/')))
@@ -436,7 +435,6 @@ public class CodeSample(String newString)
 		{
 			lineN++;
 			lineStart = pos;
-			lineStarts.Add(lineStart);
 		}
 		else
 			pos++;
@@ -1127,18 +1125,27 @@ public class CodeSample(String newString)
 		elseCondition = false;
 		for (var i = 0; i < lexems.Length; i++)
 		{
-			var prevPos = Min(i == 0 ? 0 : lexems[i - 1].Pos + lexemTexts[i - 1].Length, lexems[i].Pos);
-			var interLexem = input.GetRange(lineStarts[lexems[i].LineN - 1] + prevPos, lexems[i].Pos - prevPos);
+			var prevPos = i == 0 ? 0 : lexemFullStarts[i - 1] + lexemTexts[i - 1].Length;
+			var interLexem = input.GetRange(prevPos, Max(lexemFullStarts[i] - prevPos, 0));
 			if (interLexem.IndexOfAnyExcluding(" \t\xA0;") is not (-1 or 0))
-				result.Add(' ');
+			{
+				if (i == 0 || lexemTexts[i - 1] == "\r\n")
+				{
+					var indentLevel = figureBk + nestedConditions - (nestedConditions != 0 && lexemTexts[i] == "{" ? 1 : 0);
+					result.AddSeries('\t', indentLevel);
+				}
+				else
+					result.Add(' ');
+			}
 			result.AddRange(interLexem.Trim(" \t\xA0;"));
 			if (i >= 1 && !NoSpaceBefore.Contains(lexemTexts[i].ToString())
 				&& !NoSpaceAfter.Contains(lexemTexts[i - 1].ToString())
 				&& !(lexemTexts[i - 1].AsSpan() is "+" or "-" or "^"
 				&& (i < 2 || lexems[i - 2].Type is LexemType.Operator || lexemTexts[i - 2].AsSpan() is "(" or "[" or "\r\n"))
 				&& !(lexemTexts[i].AsSpan() is "(" or "["
-				&& !(lexems[i - 1].Type is LexemType.Operator or LexemType.Other
-				|| lexemTexts[i - 1].AsSpan() is "if" or WhileString or RepeatString or "for" or "catch" or ReturnString))
+				&& !(lexems[i - 1].Type is LexemType.Operator
+				|| lexemTexts[i - 1].AsSpan() is "if" or WhileString or RepeatString or "for" or "catch" or ReturnString
+				or "(" or "[" or "{" or "}"))
 				&& !(lexemTexts[i] == ":" && lexems[i].Pos - lexems[i - 1].Pos == lexemTexts[i - 1].Length))
 				result.Add(' ');
 			if (lexemTexts[i] == "}" && figureBk > 0)

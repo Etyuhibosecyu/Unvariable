@@ -98,14 +98,15 @@ public partial class MainParsing : LexemStream
 	};
 	private static readonly Dictionary<String, String> secondTasksMapping = new()
 	{
-		(Members, "Members2"), ("Expr", "Expr2"), ("List", "List2"), (LambdaExpr, "LambdaExpr2"), (Switch, "Switch2"),
-		(AssignedExpr, "AssignedExpr2"), (QuestionExpr, "QuestionExpr2"),
-		(XorExpr, "XorExpr2"), (OrExpr, "OrExpr2"), (AndExpr, "AndExpr2"),
+		(Members, nameof(Members2)), ("Expr", nameof(Expr2)), ("List", nameof(List2)),
+		(LambdaExpr, nameof(LambdaExpr2)), (Switch, nameof(Switch2)),
+		(AssignedExpr, nameof(AssignedExpr2)), (QuestionExpr, nameof(QuestionExpr2)),
+		(XorExpr, nameof(XorExpr2)), (OrExpr, "OrExpr2"), (AndExpr, "AndExpr2"),
 		(IsXorExpr, "IsXorExpr2"), (IsOrExpr, "IsOrExpr2"), (IsAndExpr, "IsAndExpr2"),
-		(EquatedExpr, "EquatedExpr2"), (ComparedExpr, "ComparedExpr2"),
+		(EquatedExpr, nameof(EquatedExpr2)), (ComparedExpr, "ComparedExpr2"),
 		(BitwiseXorExpr, "BitwiseXorExpr2"), (BitwiseOrExpr, "BitwiseOrExpr2"), (BitwiseAndExpr, "BitwiseAndExpr2"),
 		(BitwiseShiftExpr, "BitwiseShiftExpr2"), (PMExpr, "PMExpr2"), (MulDivExpr, "MulDivExpr2"),
-		(PowExpr, "PowExpr2"), (TetraExpr, "TetraExpr2"), (RangeExpr, "RangeExpr2"), (PrefixExpr, "PrefixExpr2")
+		(PowExpr, "PowExpr2"), (TetraExpr, "TetraExpr2"), (RangeExpr, nameof(RangeExpr2)), (PrefixExpr, nameof(PrefixExpr2))
 	};
 	private static readonly ImmutableArray<string> BasicExprKeywords = ["true", False, "this", NullString];
 	private static readonly ImmutableArray<string> BasicExprKeywordsAndOperators = ["_",
@@ -1490,9 +1491,6 @@ public partial class MainParsing : LexemStream
 		}
 		else if (IsCurrentLexemKeyword("loop"))
 		{
-			GenerateMessage(0x901A, pos, true);
-			if (wreckOccurred)
-				return false;
 			_PosStack[_Stackpos] = ++pos;
 			if (_TBStack[_Stackpos] is null)
 				_TBStack[_Stackpos] = new(nameof(Main), pos - 1, pos, container);
@@ -1778,9 +1776,6 @@ public partial class MainParsing : LexemStream
 	{
 		if (IsLexemKeyword(pos, WhileString))
 		{
-			GenerateMessage(0x901A, pos, true);
-			if (wreckOccurred)
-				return false;
 			pos++;
 			var reduceToCondition = _Stackpos >= 3 && _TaskStack[_Stackpos - 1] == nameof(ActionChain2)
 				&& _TaskStack[_Stackpos - 2] == nameof(ActionChain2)
@@ -1805,9 +1800,6 @@ public partial class MainParsing : LexemStream
 		}
 		else if (IsLexemKeyword(pos, Repeat))
 		{
-			GenerateMessage(0x901A, pos, true);
-			if (wreckOccurred)
-				return false;
 			pos++;
 			_TBStack[_Stackpos] ??= new(nameof(Main), pos - 1, container);
 			_TBStack[_Stackpos]?.Add(new(Repeat, pos - 1, pos, container));
@@ -1824,9 +1816,6 @@ public partial class MainParsing : LexemStream
 	{
 		if (IsLexemKeyword(pos, ["for", "foreach"]))
 		{
-			GenerateMessage(0x901A, pos, true);
-			if (wreckOccurred)
-				return false;
 			pos++;
 			_TBStack[_Stackpos] ??= new(nameof(Main), pos - 1, container);
 			_TBStack[_Stackpos]?.Add(new("for", pos - 1, pos, container));

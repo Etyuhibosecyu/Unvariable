@@ -1011,8 +1011,8 @@ public struct NStarEntity
 					1d / 0 => addCasting ? "(1d / 0)" : "Infty",
 					-1d / 0 => addCasting ? "(-1d / 0)" : "-Infty",
 					0d / 0 => addCasting ? "(0d / 0)" : "Uncty",
-					-0d => "0",
-					_ => Number.ToString(InvariantCulture)
+					-0d => addCasting ? "0d" : "0",
+					_ => Number.ToString(InvariantCulture) + (addCasting ? "d" : "")
 				};
 				case ComplexTypeName when Object is Complex c:
 				return (addCasting ? "new Complex(" : "") + c.Real switch
