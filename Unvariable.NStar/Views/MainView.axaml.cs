@@ -32,11 +32,11 @@ public partial class MainView : UserControl
 	private static readonly ImmutableArray<string> langs = ["C#"];
 	private static readonly string AlphanumericCharactersWithoutDot
 		= "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-	private static readonly G.SortedSet<String> AutoCompletionList = [.. new List<String>("abstract", "break", "case", "Class",
+	private static readonly G.SortedSet<String> AutoCompletionList = [.. new List<String>(Abstract, "break", "case", "Class",
 		"const", "Constructor", "continue", DefaultConst, "Delegate", "delete", "Destructor", "else", "Enum", "Event", "Extent",
 		"extern", False, "for", "foreach", "Function", "if", "Interface", "internal", "lock", "loop", "Megaclass",
 		"multiconst", "Namespace", "new", NullString, "Operator", "out", "override", "params", "private", "protected",
-		"public", "readonly", "ref", RepeatString, ReturnString, "sealed", "static", "Struct", "switch", "this", "throw", "true",
+		"public", "readonly", "ref", RepeatString, ReturnString, Sealed, Static, "Struct", "switch", "this", "throw", "true",
 		"using", WhileString, "and", "or", "xor", "is", "typeof", "sin", "cos", "tan", "asin", "acos", "atan", "ln",
 		"Infty", "Uncty", "Pi", "E", "CloseOnReturnWith", "pow", "tetra", "penta", "hexa").AddRange(PrimitiveTypes.Keys)
 		.AddRange(ExtraTypes.Convert(x => x.Key.Namespace.Concat(".").AddRange(x.Key.Type)))

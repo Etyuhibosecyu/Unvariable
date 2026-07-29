@@ -2662,6 +2662,146 @@ return r
 ")]
 	[DataRow(@"return ((5..10).ToList(), (..3).ToList(), (^10..^5).ToList(), (^3..).ToList(), (3..^3).Length, (..).Length)
 ", "((5, 6, 7, 8, 9, 10), (1, 2, 3), (2147483638, 2147483639, 2147483640, 2147483641, 2147483642, 2147483643), (2147483645, 2147483646, 2147483647), 2147483643, 2147483647)", "Ошибок нет")]
+	[DataRow(@"private Enum PhaseOfMoon : byte
+{
+	NewMoon = 0,
+	FirstQuarter = 1,
+	FullMoon = 2,
+	LastQuarter = 3,
+}
+return (PhaseOfMoon.FirstQuarter, typeof(PhaseOfMoon.FirstQuarter))
+", "(1, byte)", @"Error 000C in line 1 at position 0: the private and protected types are allowed only inside the other types
+")]
+	[DataRow(@"private Enum PhaseOfMoon
+{
+	NewMoon = 0,
+	FirstQuarter = 1,
+	FullMoon = 2,
+	LastQuarter = 3,
+}
+return (PhaseOfMoon.FirstQuarter, typeof(PhaseOfMoon.FirstQuarter))
+", "(1, byte)", @"Error 000C in line 1 at position 0: the private and protected types are allowed only inside the other types
+")]
+	[DataRow(@"private Enum PhaseOfMoon : byte
+{
+	NewMoon = 0,
+	FirstQuarter = 1,
+	FullMoon = 2,
+	LastQuarter = 3,
+}
+PhaseOfMoon x = PhaseOfMoon.FirstQuarter
+return (x, typeof(x))
+", "(1, byte)", @"Error 000C in line 1 at position 0: the private and protected types are allowed only inside the other types
+")]
+	[DataRow(@"private Enum PhaseOfMoon
+{
+	NewMoon = 0,
+	FirstQuarter = 1,
+	FullMoon = 2,
+	LastQuarter = 3,
+}
+PhaseOfMoon x = PhaseOfMoon.FirstQuarter
+return (x, typeof(x))
+", "(1, int)", @"Error 000C in line 1 at position 0: the private and protected types are allowed only inside the other types
+")]
+	[DataRow(@"Enum PhaseOfMoon : string
+{
+	NewMoon = ""NewMoon"",
+	FirstQuarter = ""FirstQuarter"",
+	FullMoon = ""FullMoon"",
+	LastQuarter = ""LastQuarter"",
+}
+PhaseOfMoon x = PhaseOfMoon.FirstQuarter
+return (x, typeof(x))
+", @"(""FirstQuarter"", string)", "Ошибок нет")]
+	[DataRow(@"Enum PhaseOfMoon : string
+{
+	NewMoon = ""NewMoon"",
+	FirstQuarter = ""FirstQuarter"",
+	FullMoon = ""FullMoon"",
+	LastQuarter = ""LastQuarter"",
+}
+PhaseOfMoon x = PhaseOfMoon.FirstQuarter.Add('s')
+return (x, typeof(x))
+", @"(""FirstQuarters"", string)", "Ошибок нет")]
+	[DataRow(@"Enum PhaseOfMoon : byte
+{
+	NewMoon = 0,
+	FirstQuarter = 1,
+	FullMoon = 2,
+	LastQuarter = 3,
+}
+PhaseOfMoon x = PhaseOfMoon.FirstQuarter
+real r = IntToReal(x)
+() byte vals = (PhaseOfMoon.NewMoon, PhaseOfMoon.FullMoon)
+bool ok = (x == PhaseOfMoon.LastQuarter)
+() PhaseOfMoon list = (PhaseOfMoon.NewMoon, PhaseOfMoon.FirstQuarter, PhaseOfMoon.FullMoon)
+real sum = list.Progression(0, (acc, v) => acc + v)
+return (r, ok, sum)
+", "(1, false, 3)", "Ошибок нет")]
+	[DataRow(@"Enum ResourceType
+{
+	Wood = 0,
+	Stone = 1,
+	Iron = 2,
+}
+ResourceType t = ResourceType.Iron
+() ResourceType types = (ResourceType.Wood, ResourceType.Stone)
+bool anyIron = types.Any(x => x == ResourceType.Iron)
+return anyIron
+", "false", "Ошибок нет")]
+	[DataRow(@"Enum EnemyState
+{
+	Idle = 0,
+	Chasing = 1,
+	Attacking = 2,
+}
+EnemyState current = EnemyState.Chasing
+() real result = current switch
+{
+	(EnemyState.Idle) => 0,
+	(EnemyState.Chasing) => 1,
+	_ => -1,
+}
+return result
+", "(1)", "Ошибок нет")]
+	[DataRow(@"Enum A
+{
+	X = 0,
+}
+Enum B : A
+{
+	Y = 1,
+}
+", "null", @"Error 203F in line 5 at position 9: the enum cannot be derived from the enum
+")]
+	[DataRow(@"Enum Color
+{
+	Red = 0,
+	Green = 1,
+	Red = 2,
+}
+", "null", @"Error 2021 in line 5 at position 1: the property or constant ""Red"" is already defined in this region
+")]
+	[DataRow(@"Enum Season
+{
+	Spring = 0,
+	Summer = 1,
+}
+Season s = Season.Autumn
+", "null", @"Error 4033 in line 6 at position 18: the type ""Season"" does not contain member ""Autumn""
+")]
+	[DataRow(@"Enum Empty { }
+", "null", @"Error 2040 in line 1 at position 0: the enum must have at least one member
+")]
+	[DataRow(@"Enum Flags : byte
+{
+	None = 0,
+	Flag1 = -1,
+}
+return Flags.Flag1
+", "null", @"Error 4014 in line 4 at position 9: cannot convert from the type ""short int"" to the type ""byte""
+")]
 	[DataRow(@"var x = 5
 return ++x
 ", "5", "Error 2039 in line 2 at position 7: the prefix increment/decrement operators (\"++x\") were removed from Unvariable"

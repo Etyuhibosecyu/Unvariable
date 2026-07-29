@@ -111,7 +111,7 @@ public class LexemStream
 			Using();
 		else if (IsCurrentLexemKeyword(nameof(Namespace)))
 			Namespace();
-		else if (IsLexemKeyword(pos, [nameof(Class), nameof(BlockType.Struct), "Megaclass"]))
+		else if (IsLexemKeyword(pos, [nameof(Class), nameof(BlockType.Struct), nameof(BlockType.Interface), "Megaclass"]))
 		{
 			GenerateMessage(0x901B, pos, true);
 			if (wreckOccurred)
@@ -206,7 +206,7 @@ public class LexemStream
 			GenerateMessage(0x900D, pos, name);
 			return;
 		}
-		else if (!(Namespaces.Contains(name) || IONamespaces.Contains(name)))
+		else if (!(Namespaces.Contains(name) || IONamespaces.Contains(name) || ImportedNamespaces.Contains(name)))
 		{
 			GenerateMessage(0x900E, pos, name);
 			return;
@@ -270,16 +270,16 @@ public class LexemStream
 		GetClassStart(out var roundBracketAtStart);
 		var blockStart = prevPos;
 		attributes = (TypeAttributes)GetAccessMethod((int)attributes);
-		var bStruct = false;
+		var blockType = BlockType.Class;
 		if (IsLexemKeyword(classKeywordPos, "Megaclass"))
 		{
 			attributes |= TypeAttributes.Static;
-			if (lexems[prevPos].String == "static")
+			if (lexems[prevPos].String == Static)
 			{
 				GenerateMessage(0x8012, prevPos);
 				prevPos++;
 			}
-			else if (lexems[prevPos].String.AsSpan() is "abstract" or "sealed")
+			else if (lexems[prevPos].String.AsSpan() is Abstract or Sealed)
 			{
 				GenerateMessage(0x0012, prevPos);
 				prevPos++;
@@ -287,17 +287,17 @@ public class LexemStream
 		}
 		else if (IsLexemKeyword(classKeywordPos, nameof(BlockType.Struct)))
 		{
-			bStruct = true;
+			blockType = BlockType.Struct;
 			attributes |= TypeAttributes.Struct;
-			if (lexems[prevPos].String.AsSpan() is "abstract" or "sealed" or "static")
+			if (lexems[prevPos].String.AsSpan() is Abstract or Sealed or Static)
 			{
 				GenerateMessage(0x0016, prevPos);
 				prevPos++;
 			}
 		}
 		else
-			attributes |= (TypeAttributes)AddOneOfAttributes(new() { { "static", TypeAttributes.Static },
-				{ "sealed", TypeAttributes.Sealed }, { "abstract", TypeAttributes.Abstract } });
+			attributes |= (TypeAttributes)AddOneOfAttributes(new() { { Static, TypeAttributes.Static },
+				{ Sealed, TypeAttributes.Sealed }, { Abstract, TypeAttributes.Abstract } });
 		attributes |= (TypeAttributes)AddAttribute("partial", TypeAttributes.Partial);
 		while (prevPos < pos)
 		{
@@ -334,7 +334,7 @@ public class LexemStream
 			String startIndex = "#" + unnamedIndex;
 			containerStartIndexes.Add(startIndex);
 			SubscribeToChanges(startIndex, savedContainer);
-			blocksToJump.Add((container, bStruct ? nameof(BlockType.Struct) : nameof(Class), name, blockStart, prevPos));
+			blocksToJump.Add((container, blockType.ToString(), name, blockStart, prevPos));
 			return;
 		}
 		else if (lexems[pos].Type == LexemType.Identifier)
@@ -370,10 +370,10 @@ public class LexemStream
 				pos++;
 			registeredTypes.Add((container, name, pos3, pos));
 		}
-		GetFigureBracketAndSetBlock(bStruct ? BlockType.Struct : BlockType.Class, name, attributes, () =>
+		GetFigureBracketAndSetBlock(blockType, name, attributes, () =>
 		{
 			UserDefinedTypes.Add((container, name), new([], attributes, NullType, []));
-			blocksToJump.Add((container, bStruct ? nameof(BlockType.Struct) : nameof(Class), name, blockStart, prevPos));
+			blocksToJump.Add((container, blockType.ToString(), name, blockStart, prevPos));
 		});
 	}
 
@@ -480,6 +480,59 @@ public class LexemStream
 
 	private void Enum()
 	{
+		prevPos = pos;
+		var attributes = TypeAttributes.Enum;
+		String name;
+		BlockStack container = new(nestedBlocksChain);
+		GetBlockStart();
+		var blockStart = prevPos;
+		attributes = (TypeAttributes)GetAccessMethod((int)attributes);
+		while (prevPos < pos)
+		{
+			GenerateMessage(0x0005, prevPos);
+			prevPos++;
+		}
+		if (IsEnd())
+			return;
+		pos++;
+		if (IsEnd())
+			return;
+		if (lexems[pos].Type == LexemType.Identifier)
+		{
+			ValidateOpenName();
+			if (container.Length >= 2 && container.Peek().BlockType is BlockType.Class or BlockType.Struct
+				or BlockType.Interface or BlockType.Delegate
+				&& container.SkipLast(1)[^1].BlockType is BlockType.Class or BlockType.Struct
+				or BlockType.Interface or BlockType.Delegate)
+				GenerateMessage(0x801C, pos);
+			var s = lexems[pos].String;
+			if (PrimitiveTypes.ContainsKey(s) || ExtraTypes.ContainsKey(("", s)))
+				ChangeNameAndGenerateError(0x0006, out name, s);
+			else if (UserDefinedTypes.ContainsKey((container, s)))
+				ChangeNameAndGenerateError(0x0007, out name, s);
+			else
+				CheckAdditionalNameConditions(0x0008, out name, s, s);
+		}
+		else
+			ChangeNameAndGenerateError(0x0004, out name);
+		pos++;
+		prevPos = pos;
+		if (IsEnd())
+			return;
+		if (IsCurrentLexemOperator(":"))
+		{
+			pos++;
+			var pos3 = pos;
+			while (pos < lexems.Length && (lexems[pos].Type == LexemType.Identifier
+				|| IsLexemOperator(pos, [".", ","]) || IsLexemOther(pos, ["(", ")", "[", "]"])))
+				pos++;
+			registeredTypes.Add((container, name, pos3, pos));
+		}
+		GetFigureBracketAndSetBlock(BlockType.Class, name, attributes, () =>
+		{
+			UserDefinedTypes.Add((container, name), new([], attributes, NullType, []));
+			blocksToJump.Add((container, nameof(BlockType.Enum), name, blockStart, prevPos));
+		});
 	}
 
 	protected static void SubscribeToChanges(String name, BlockStack container) => name.ListChanged += s =>
@@ -523,7 +576,7 @@ public class LexemStream
 		{
 			if (IsClass())
 			{
-				var mask = (IsPrevPosLexemKeyword("static") ? 2 : 0) + (IsStatic() ? 1 : 0);
+				var mask = (IsPrevPosLexemKeyword(Static) ? 2 : 0) + (IsStatic() ? 1 : 0);
 				if (mask == 3)
 					GenerateMessage(0x8000, prevPos);
 				if (mask >= 1)
@@ -532,17 +585,17 @@ public class LexemStream
 					prevPos++;
 			}
 			else
-				CheckKeywordAndGenerateError(0x000A, "static", "static functions are allowed only inside classes");
+				CheckKeywordAndGenerateError(0x000A, Static, "static functions are allowed only inside classes");
 			if (IsPrevPosLexemKeyword("new"))
 				attributes |= (FunctionAttributes)AddAttribute("new", FunctionAttributes.New);
-			else if (IsPrevPosLexemKeyword("sealed"))
-				attributes |= (FunctionAttributes)AddAttribute("sealed", FunctionAttributes.Sealed);
-			else if (IsPrevPosLexemKeyword("abstract"))
+			else if (IsPrevPosLexemKeyword(Sealed))
+				attributes |= (FunctionAttributes)AddAttribute(Sealed, FunctionAttributes.Sealed);
+			else if (IsPrevPosLexemKeyword(Abstract))
 			{
 				if (container.TryPeek(out var block) && block.BlockType == BlockType.Struct)
 					GenerateMessage(0x0017, prevPos++);
 				else
-					attributes |= (FunctionAttributes)AddAttribute("abstract", FunctionAttributes.Abstract);
+					attributes |= (FunctionAttributes)AddAttribute(Abstract, FunctionAttributes.Abstract);
 			}
 			attributes |= (FunctionAttributes)AddAttribute("multiconst", FunctionAttributes.Multiconst);
 		}
@@ -653,7 +706,7 @@ public class LexemStream
 		GetBlockStart();
 		var blockStart = prevPos;
 		attributes = (ConstructorAttributes)GetAccessMethod((int)attributes);
-		var mask = (IsPrevPosLexemKeyword("static") ? 2 : 0) + (IsStatic() ? 1 : 0);
+		var mask = (IsPrevPosLexemKeyword(Static) ? 2 : 0) + (IsStatic() ? 1 : 0);
 		if (mask == 3)
 			GenerateMessage(0x8000, prevPos);
 		if (mask >= 1)
@@ -661,7 +714,7 @@ public class LexemStream
 		if (mask >= 2)
 			prevPos++;
 		attributes |= (ConstructorAttributes)AddAttribute("multiconst", ConstructorAttributes.Multiconst);
-		attributes |= (ConstructorAttributes)AddAttribute("abstract", ConstructorAttributes.Abstract);
+		attributes |= (ConstructorAttributes)AddAttribute(Abstract, ConstructorAttributes.Abstract);
 		while (prevPos < pos)
 		{
 			GenerateMessage(0x0005, prevPos);
@@ -823,7 +876,7 @@ public class LexemStream
 			if (nestedBlocksChain.Length != 0 && nestedBlocksChain.Peek().BlockType == BlockType.Class)
 				attributes |= (lexems[prevPos].String == "private") ? 2 : 4;
 			else
-				GenerateMessage(0x0014, prevPos, "private and protected classes are allowed only inside other classes");
+				GenerateMessage(0x000C, prevPos);
 			prevPos++;
 		}
 		else if (IsPrevPosLexemKeyword("internal"))

@@ -205,7 +205,8 @@ public static class TypeChecks
 
 	public static bool IsReservedNamespace(String @namespace) => ReservedNamespaces.Contains(@namespace);
 
-	public static bool IsIONamespace(String @namespace) => IONamespaces.Contains(@namespace);
+	public static bool IsIONamespace(String @namespace) =>
+		IONamespaces.Contains(@namespace) || ImportedNamespaces.Contains(@namespace);
 
 	public static bool IsNotImplementedType(String @namespace, String typeName) =>
 		NotImplementedTypes.Contains((@namespace, typeName));
@@ -220,7 +221,8 @@ public static class TypeChecks
 
 	public static bool IsReservedType(String @namespace, String typeName) => ReservedTypes.Contains((@namespace, typeName));
 
-	public static bool IsIOType(String @namespace, String typeName) => IOTypes.ContainsKey((@namespace, typeName));
+	public static bool IsIOType(String @namespace, String typeName) =>
+		IOTypes.ContainsKey((@namespace, typeName)) || ImportedTypes.ContainsKey((@namespace, typeName));
 
 	public static bool IsNotImplementedEndOfIdentifier(String identifier, out String wrongEnd)
 	{

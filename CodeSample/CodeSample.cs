@@ -1143,7 +1143,7 @@ public class CodeSample(String newString)
 				&& !(lexemTexts[i - 1].AsSpan() is "+" or "-" or "^"
 				&& (i < 2 || lexems[i - 2].Type is LexemType.Operator || lexemTexts[i - 2].AsSpan() is "(" or "[" or "\r\n"))
 				&& !(lexemTexts[i].AsSpan() is "(" or "["
-				&& !(lexems[i - 1].Type is LexemType.Operator
+				&& !(lexems[i - 1].Type is LexemType.Operator && lexemTexts[i - 1] != "typeof"
 				|| lexemTexts[i - 1].AsSpan() is "if" or WhileString or RepeatString or "for" or "catch" or ReturnString
 				or "(" or "[" or "{" or "}"))
 				&& !(lexemTexts[i] == ":" && lexems[i].Pos - lexems[i - 1].Pos == lexemTexts[i - 1].Length))

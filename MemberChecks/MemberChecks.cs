@@ -249,6 +249,11 @@ public static class MemberChecks
 	public static bool MethodExists(NStarType container, String name, List<NStarType> callParameterTypes,
 		List<NStarType> typeParameters, [MaybeNullWhen(false)] out UserDefinedMethodOverloads functions)
 	{
+		if (UserDefinedTypes.TryGetValue(SplitType(container.MainType), out _))
+		{
+			functions = default;
+			return false;
+		}
 		var netType = TypeMapping(container);
 		if (container.ExtraTypes.Length == 0)
 		{

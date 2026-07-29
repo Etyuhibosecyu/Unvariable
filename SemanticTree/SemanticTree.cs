@@ -476,7 +476,8 @@ public sealed partial class SemanticTree
 		}
 		if ((Attributes & (TypeAttributes.Private | TypeAttributes.Protected | TypeAttributes.Internal)) == 0)
 			result.AddRange(Public);
-		var @static = (Attributes & TypeAttributes.Static) == TypeAttributes.Static;
+		var @static = (Attributes & (TypeAttributes.Struct | TypeAttributes.Static))
+			is TypeAttributes.Static or TypeAttributes.Enum;
 		if (@static)
 			result.AddRange(Static);
 		else if ((Attributes & TypeAttributes.Abstract) != 0)
@@ -1681,7 +1682,13 @@ public sealed partial class SemanticTree
 				branch.Extra ??= value.InnerType;
 				return branch.Name.Copy();
 			}
-			result.AddRange(innerResult);
+			if (branch[i].Name == nameof(Hypername) && branch[i].Length != 0
+				&& branch[0].Name == "type" && branch[0].Extra is NStarType ContainerNStarType
+				&& ConstantExists(ContainerNStarType, branch[i][0].Name, out _)
+				|| TryReadValue(innerResult, out _))
+				result = innerResult;
+			else
+				result.AddRange(innerResult);
 		}
 		return result;
 	}
@@ -2086,11 +2093,24 @@ public sealed partial class SemanticTree
 					^ (constant.Value.Attributes & ConstantAttributes.Protected) != 0
 					&& !branch.Container.StartsWith([.. ContainerNStarType.MainType]))
 					return InaccessibleConstant(ref errors, localConstantsDepth);
+				else if (!TypesAreCompatible(branch, ref errors, value.InnerType, constant.Value.NStarType, out var warning,
+					value.ToString(true, true), out var adaptedSource, out var extraMessage)
+					|| warning || adaptedSource is null)
+				{
+					var otherPos = constant.Value.DefaultValue.Pos;
+					GenerateMessage(ref errors, 0x4014, otherPos, extraMessage!, value.InnerType, constant.Value.NStarType);
+					return "_";
+				}
+				else if (branch.Length == 1)
+				{
+					branchName = adaptedSource;
+					branch.Extra = value.InnerType;
+					extra = new List<object> { (String)nameof(Constant), branch.Extra, subbranchValues };
+				}
 				else
 				{
-					branchName = branch.Name = value.ToString(true, true);
-					branch.Elements.Clear();
-					branch.Extra = value.InnerType;
+					branchName = adaptedSource;
+					branch.Extra = branch[0].Extra = value.InnerType;
 					extra = new List<object> { (String)nameof(Constant), branch.Extra, subbranchValues };
 				}
 				result.AddRange(branchName);
@@ -2452,12 +2472,17 @@ public sealed partial class SemanticTree
 				branch.Extra = NullType;
 				return DefaultNull;
 			}
+			if (!(branch[index].Name == nameof(Hypername) && branch[index].Length != 0
+				&& branch[0].Name == "type" && branch[0].Extra is NStarType ContainerNStarType
+				&& ConstantExists(ContainerNStarType, branch[index][0].Name, out _)
+				|| TryReadValue(innerResult, out _)))
+				result.Add('.');
 			while (innerResult.StartsWith('('))
 			{
 				innerResult.RemoveAt(0);
 				result.Insert(0, '(');
 			}
-			result.Add('.').AddRange(innerResult);
+			result.AddRange(innerResult);
 			extra = branch.Extra = branch[index].Extra;
 			if (branch.Parent is not null && branch.Parent.Name == nameof(Assignment))
 			{
@@ -2655,7 +2680,7 @@ public sealed partial class SemanticTree
 		else if (processingWay == MethodProcessingWay.UserMethod && branch.Parent?[0].Extra is NStarType ContainerNStarType2)
 		{
 			if (TypeEqualsToPrimitive(ContainerNStarType2, RecursiveTypeName)
-				&& paramCollection.Length == 6 && paramCollection[5] is String elem4 && elem4 == "static"
+				&& paramCollection.Length == 6 && paramCollection[5] is String elem4 && elem4 == Static
 				&& UserDefinedFunctionExists(ContainerNStarType2, name, parameterTypes, typeParameters, out functions)
 				&& functions.Length != 0)
 			{
@@ -3251,7 +3276,7 @@ public sealed partial class SemanticTree
 			List<object> paramCollection = [((String)(nameof(Function) + ' ')).AddRange(name), MethodProcessingWay.Method,
 				ContainerNStarType, functions, parameters];
 			if ((function!.Attributes & FunctionAttributes.Static) != 0)
-				paramCollection.Add("static");
+				paramCollection.Add(Static);
 			TreeBranch newBranch = new("type", branch.Pos, branch.Container) { Extra = NStarType };
 			BranchCollection parameterTypes = new(function.Parameters.Convert(x =>
 			new TreeBranch("type", branch.Pos, branch.Container) { Extra = x.Type }).Append(newBranch).ToList()
@@ -3284,7 +3309,7 @@ public sealed partial class SemanticTree
 			List<object> paramCollection = [((String)(nameof(Function) + ' ')).AddRange(name), category,
 				ContainerNStarType, functions, parameters];
 			if ((function.Attributes & FunctionAttributes.Static) != 0)
-				paramCollection.Add("static");
+				paramCollection.Add(Static);
 			TreeBranch newBranch = new("type", branch.Pos, branch.Container) { Extra = NStarType };
 			BranchCollection parameterTypes = new(function.Parameters.Convert(x =>
 			new TreeBranch("type", branch.Pos, branch.Container) { Extra = x.Type }).Append(newBranch).ToList()
@@ -6983,7 +7008,7 @@ public sealed partial class SemanticTree
 		}
 		else if (constructor.Location is not null)
 		{
-			ParseAction(constructor.Location!.Name)(constructor.Location!, out var innerErrors);
+			ParseAction(constructor.Location.Name)(constructor.Location, out var innerErrors);
 			AddRange(ref errors, innerErrors);
 		}
 	}
@@ -7271,10 +7296,11 @@ public sealed partial class SemanticTree
 	}
 
 	private static (byte[] Bytes, List<String> ErrorsList) CompileProgram((String s, List<String>? errors,
-		String translatedClasses) translated)
+		String translatedClasses) translated, List<String> packages)
 	{
 		var (sourceCode, errors, translatedClasses) = translated;
-		var bytes = EasyEval.Compile(GetSourceCode(sourceCode, translatedClasses), GetExtraAssemblies(), out var compileErrors);
+		var bytes = EasyEval.Compile(GetSourceCode(sourceCode, translatedClasses),
+			[.. GetExtraAssemblies(), .. packages], out var compileErrors);
 		if (bytes is null || bytes.Length <= 2 || compileErrors != "Compilation done without any error.\r\n")
 			throw new EvaluationFailedException();
 		return (bytes, errors ?? []);
@@ -7286,8 +7312,7 @@ public sealed partial class SemanticTree
 	public static String ExecuteProgram((String s, List<String>? errors, String translatedClasses) translated,
 		List<string> packages, out String errors, out Assembly? assembly, params dynamic?[] args)
 	{
-		_ = packages;
-		var (bytes, errorsInListForm) = CompileProgram(translated);
+		var (bytes, errorsInListForm) = CompileProgram(translated, packages.ToList(RedStarLinq.ToNString));
 		assembly = EasyEval.GetAssembly(bytes);
 		var task = (Task<object>?)assembly?.GetType("Program")?.GetMethod("F")?.Invoke(null, [args]);
 		errors = errorsInListForm is null || errorsInListForm.Length == 0 ? "Ошибок нет" :
@@ -7316,7 +7341,8 @@ public sealed partial class SemanticTree
 		"MemberChecks", "MemberConverters", "MicroCom.Runtime", "Nito.AsyncEx.Context",
 		"NStar.EasyEval", "NStarEntity", "NStarType", "NStarUtilityFunctions",
 		"PanAndZoom", "QuotesAndTreeBranch", "ReactiveUI", "ReactiveUI.Avalonia", "SemanticTree", "SkiaSharp",
-		"Splat", "Splat.Builder", "Splat.Core", "Splat.Logging", "System.ObjectModel", "System.Private.Uri", "System.Reactive",
+		"Splat", "Splat.Builder", "Splat.Core", "Splat.Logging", "System.Net.Primitives", "System.Net.Sockets",
+		"System.ObjectModel", "System.Private.Uri", "System.Reactive",
 		"System.Runtime.Numerics", "System.Threading.Tasks.Parallel", "Tmds.DBus.Protocol", "TypeChecks", "TypeConverters"];
 
 	private static object? ProgramExecutionFailed(ref List<String>? errorsInListForm, Exception ex)
@@ -7393,17 +7419,31 @@ public sealed partial class SemanticTree
 	public static (String s, List<String>? errors, String translatedClasses) TranslateProgram(String program,
 		List<string> packages)
 	{
-		if (packages.Length != 0)
+		List<String>? packageErrors = null;
+		foreach (var package in packages)
 		{
-			List<String>? errors = [];
-			Messages.GenerateMessage(ref errors, 0xF012, 0, 0);
-			return ([], errors, []);
+			try
+			{
+				AsyncContext.Run(async () => await DownloadPackage(package));
+			}
+			catch (NonExistentPackageException)
+			{
+				Messages.GenerateMessage(ref packageErrors, 0xF010, 0, 0, package);
+				break;
+			}
+			catch (WrongSignatureException)
+			{
+				Messages.GenerateMessage(ref packageErrors, 0xF011, 0, 0, package);
+				break;
+			}
 		}
-		else
+		if (packageErrors is not null)
 		{
-			var s = new SemanticTree((LexemStream)new CodeSample(program)).Parse(out var errors, out var translatedClasses);
-			return (s, errors, translatedClasses);
+			packages.Clear();
+			return ([], packageErrors, []);
 		}
+		var s = new SemanticTree((LexemStream)new CodeSample(program)).Parse(out var errors, out var translatedClasses);
+		return (s, errors, translatedClasses);
 	}
 
 	private static String GetSourceCode(String main, String translatedClasses) => ((String)@"using Avalonia;

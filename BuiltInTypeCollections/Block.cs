@@ -71,8 +71,8 @@ public readonly struct BlockStack : IReadOnlyCollection<Block>
 	public override int GetHashCode()
 	{
 		var hash = 0;
-		for (var i = 0; i < Length; i++)
-			hash ^= this.ElementAt(i).GetHashCode();
+		foreach (var x in this)
+			hash ^= x.GetHashCode();
 		return hash;
 	}
 

@@ -61,12 +61,15 @@ public sealed class LexemTree(char @char, ImmutableArray<LexemTree> nextTree, bo
 
 public static class BuiltInMemberCollections
 {
+	public const string Abstract = "abstract";
 	public const string ElseIf = "else if";
 	public const string ElseIfNot = "else if!";
 	public const string False = "false";
 	public const string LoopWhile = "loop-while";
 	public const string RepeatString = "repeat";
 	public const string ReturnString = "return";
+	public const string Sealed = "sealed";
+	public const string Static = "static";
 	public const string SystemCollections = "System.Collections";
 	public const string SystemGUI = "System.GUI";
 	public const string SystemGlobalization = "System.Globalization";
@@ -98,30 +101,29 @@ public static class BuiltInMemberCollections
 	private static readonly NStarType NStarTypeIIntegerNumberT = new(ExtendedTypeIIntegerNumber, BranchCollectionT);
 	private static readonly NStarType NStarTypeINumberT = new(ExtendedTypeINumber, BranchCollectionT);
 	private static readonly NStarType NStarTypeISignedIntegerNumberT = new(ExtendedTypeISignedIntegerNumber, BranchCollectionT);
-	private static readonly ExtendedMethodParameter ExtendedParameterIndex = new(IntType, "index", ParameterAttributes.None, []);
 	private static readonly ExtendedMethodParameter ExtendedParameterStringS = new(StringType, "s", ParameterAttributes.None, []);
 	private static readonly ExtendedMethodParameter ExtendedParameterString1 = new(StringType, "string1", ParameterAttributes.None, []);
 	private static readonly ExtendedMethodParameter ExtendedParameterString2 = new(StringType, "string2", ParameterAttributes.None, []);
 	private static readonly ExtendedMethodParameter ExtendedParameterString3 = new(StringType, "string3", ParameterAttributes.None, []);
 
 	public static SortedSet<String> Keywords { get; } = new(
-		"_", "abstract", "break", "Class", "const", "Constructor", "continue",
+		"_", Abstract, "break", "Class", "const", "Constructor", "continue",
 		"Delegate", "delete", "Destructor", "else", "Enum", "Event", "Extent", "extern",
 		False, "for", "Function", "if", "Interface", "internal", "lock", "loop",
 		"Megaclass", "multiconst", "Namespace", "new", NullString, "Operator", "out",
 		"params", "private", "protected", "public", "readonly", "ref", RepeatString, ReturnString,
-		"sealed", "static", "Struct", "switch", "this", "throw", "true", "using", WhileString
+		Sealed, Static, "Struct", "switch", "this", "throw", "true", "using", WhileString
 	);
 
 	public static SortedSet<String> EscapedKeywords { get; } = new(
-		"abstract", "as", "base", BoolTypeName, "break", ByteTypeName,
+		Abstract, "as", "base", BoolTypeName, "break", ByteTypeName,
 		"case", "catch", CharTypeName, "checked", "class", "const", "continue",
 		DecimalTypeName, DefaultConst, "delegate", "do", "double", "else", "enum", "event", "explicit", "extern",
 		False, "finally", "fixed", "float", "for", "foreach", "goto",
 		"if", "implicit", "in", IntTypeName, "interface", "internal", "is",
 		"lock", "long", "namespace", "new", NullString, ObjectTypeName, "operator", "out", "override",
 		"params", "private", "protected", "public", "readonly", "ref", ReturnString,
-		"sbyte", "sealed", "short", "sizeof", "stackalloc", "static", StringTypeName, "struct", "switch",
+		"sbyte", Sealed, "short", "sizeof", "stackalloc", Static, StringTypeName, "struct", "switch",
 		"this", "throw", "true", "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort", "using",
 		"virtual", "void", "volatile", WhileString
 	);
@@ -171,22 +173,32 @@ public static class BuiltInMemberCollections
 		{ ("Environment", nameof(Environment.SpecialFolder)), typeof(Environment.SpecialFolder) },
 		{ ("Environment", nameof(Environment.SpecialFolderOption)), typeof(Environment.SpecialFolderOption) },
 		{ (SystemName, nameof(ArgumentException)), typeof(ArgumentException) },
+		{ (SystemName, nameof(ArgumentNullException)), typeof(ArgumentNullException) },
+		{ (SystemName, nameof(ArgumentOutOfRangeException)), typeof(ArgumentOutOfRangeException) },
+		{ (SystemName, nameof(ArithmeticException)), typeof(ArithmeticException) },
 		{ (SystemName, nameof(Convert)), typeof(Convert) },
 		{ (SystemName, nameof(DateTimeKind)), typeof(DateTimeKind) },
 		{ (SystemName, nameof(DayOfWeek)), typeof(DayOfWeek) },
+		{ (SystemName, nameof(DivideByZeroException)), typeof(DivideByZeroException) },
 		{ (SystemName, nameof(Environment)), typeof(Environment) },
 		{ (SystemName, nameof(EventArgs)), typeof(EventArgs) },
 		{ (SystemName, nameof(EventHandler)), typeof(EventHandler<>) },
 		{ (SystemName, nameof(Exception)), typeof(Exception) },
+		{ (SystemName, nameof(FormatException)), typeof(FormatException) },
 		{ (SystemName, "IFloatNumber"), typeof(IFloatingPointConstants<>) },
 		{ (SystemName, "IIntegerNumber"), typeof(IBinaryInteger<>) },
 		{ (SystemName, nameof(IndexOutOfRangeException)), typeof(IndexOutOfRangeException) },
 		{ (SystemName, nameof(INumber<>)), typeof(INumberBase<>) },
+		{ (SystemName, nameof(InvalidCastException)), typeof(InvalidCastException) },
 		{ (SystemName, nameof(InvalidOperationException)), typeof(InvalidOperationException) },
 		{ (SystemName, nameof(ISignedNumber<>)), typeof(ISignedNumber<>) },
 		{ (SystemName, nameof(IUnsignedNumber<>)), typeof(IUnsignedNumber<>) },
+		{ (SystemName, nameof(NotImplementedException)), typeof(NotImplementedException) },
+		{ (SystemName, nameof(NotSupportedException)), typeof(NotSupportedException) },
 		{ (SystemName, nameof(NullReferenceException)), typeof(NullReferenceException) },
+		{ (SystemName, nameof(ObjectDisposedException)), typeof(ObjectDisposedException) },
 		{ (SystemName, nameof(OverflowException)), typeof(OverflowException) },
+		{ (SystemName, nameof(PlatformNotSupportedException)), typeof(PlatformNotSupportedException) },
 		{ (SystemName, nameof(Predicate<>)), typeof(Predicate<>) },
 		{ (SystemName, nameof(ReadOnlySpan<>)), typeof(ReadOnlySpan<>) },
 		{ (SystemName, nameof(RedStarLinq)), typeof(RedStarLinq) },
@@ -196,23 +208,33 @@ public static class BuiltInMemberCollections
 		{ (SystemName, nameof(RedStarLinqMathExtras)), typeof(RedStarLinqMathExtras) },
 		{ (SystemName, nameof(RedStarLinqRemoveDoubles)), typeof(RedStarLinqRemoveDoubles) },
 		{ (SystemName, nameof(Span<>)), typeof(Span<>) },
+		{ (SystemName, nameof(SystemException)), typeof(SystemException) },
 		{ (SystemCollections, nameof(Chain)), typeof(Chain) },
+		{ (SystemCollections, nameof(G.KeyNotFoundException)), typeof(G.KeyNotFoundException) },
 		{ (SystemCollections, nameof(Slice<>)), typeof(Slice<>) },
+		{ (SystemCollections, nameof(ValueNotFoundException)), typeof(ValueNotFoundException) },
 		{ (SystemGlobalization, nameof(IFormatProvider)), typeof(IFormatProvider) },
 		{ (SystemGlobalization, nameof(NumberStyles)), typeof(NumberStyles) },
+		{ (SystemIO, nameof(DirectoryNotFoundException)), typeof(DirectoryNotFoundException) },
+		{ (SystemIO, nameof(DriveNotFoundException)), typeof(DriveNotFoundException) },
+		{ (SystemIO, nameof(EndOfStreamException)), typeof(EndOfStreamException) },
+		{ (SystemIO, nameof(FileLoadException)), typeof(FileLoadException) },
+		{ (SystemIO, nameof(FileNotFoundException)), typeof(FileNotFoundException) },
+		{ (SystemIO, nameof(IOException)), typeof(IOException) },
+		{ (SystemIO, nameof(PathTooLongException)), typeof(PathTooLongException) },
 		{ (SystemThreading, nameof(CancellationToken)), typeof(CancellationToken) },
 		{ (SystemThreading, nameof(CancellationTokenSource)), typeof(CancellationTokenSource) },
-		{ (SystemThreading, "Parallel"), typeof(Parallel) },
-		{ (SystemThreading, "ParallelLoopResult"), typeof(ParallelLoopResult) },
-		{ (SystemThreading, "ParallelLoopState"), typeof(ParallelLoopState) },
-		{ (SystemThreading, "Task"), typeof(Task<>) },
-		{ (SystemThreading, "TaskAwaiter"), typeof(TaskAwaiter<>) },
-		{ (SystemThreading, "ValueTask"), typeof(ValueTask<>) },
-		{ (SystemThreading, "ValueTaskAwaiter"), typeof(ValueTaskAwaiter<>) },
+		{ (SystemThreading, nameof(Parallel)), typeof(Parallel) },
+		{ (SystemThreading, nameof(ParallelLoopResult)), typeof(ParallelLoopResult) },
+		{ (SystemThreading, nameof(ParallelLoopState)), typeof(ParallelLoopState) },
+		{ (SystemThreading, nameof(Task<>)), typeof(Task<>) },
+		{ (SystemThreading, nameof(TaskAwaiter<>)), typeof(TaskAwaiter<>) },
+		{ (SystemThreading, nameof(ValueTask<>)), typeof(ValueTask<>) },
+		{ (SystemThreading, nameof(ValueTaskAwaiter<>)), typeof(ValueTaskAwaiter<>) },
 		{ (SystemUnsafe, "EmptyTask"), typeof(Task) },
 		{ (SystemUnsafe, nameof(FuncDictionary<,>)), typeof(FuncDictionary<,>) },
-		{ (SystemUnsafe, "Memory"), typeof(Memory<>) },
-		{ (SystemUnsafe, "ReadOnlyMemory"), typeof(ReadOnlyMemory<>) },
+		{ (SystemUnsafe, nameof(Memory<>)), typeof(Memory<>) },
+		{ (SystemUnsafe, nameof(ReadOnlyMemory<>)), typeof(ReadOnlyMemory<>) },
 		{ (SystemUnsafe, "UnsafeString"), typeof(string) },
 		{ (SystemUnsafe, "ValueEmptyTask"), typeof(ValueTask) },
 	};
@@ -330,7 +352,6 @@ public static class BuiltInMemberCollections
 		{ (SystemIO, nameof(FileShare)), typeof(FileShare) },
 		{ (SystemIO, nameof(FileStream)), typeof(FileStream) },
 		{ (SystemIO, nameof(FileSystemInfo)), typeof(FileSystemInfo) },
-		{ (SystemIO, nameof(IOException)), typeof(IOException) },
 		{ (SystemIO, nameof(MemoryStream)), typeof(MemoryStream) },
 		{ (SystemIO, nameof(Path)), typeof(Path) },
 		{ (SystemIO, nameof(Stream)), typeof(Stream) },
@@ -1184,34 +1205,11 @@ public static class BuiltInMemberCollections
 	};
 
 	/// <summary>
-	/// Sorted by Container, then by Name, also contains ParameterTypes, ParameterNames, ParameterRestrictions, ParameterAttributes, ParameterDefaultValues and UseInstead suggestions.
-	/// </summary>
-	public static TypeSortedList<OutdatedMethods> OutdatedMethodOverloads { get; } = new()
-	{
-		{
-			new([new(BlockType.Interface, "IChar", 1)]),
-			new()
-			{
-				{ "IsDigit", new() { ([ExtendedParameterStringS, ExtendedParameterIndex], "string[index] as a parameter") } },
-				{ "IsLetter", new() { ([ExtendedParameterStringS, ExtendedParameterIndex], "info[index] as a parameter") } },
-				{ "IsLetterOrDigit", new() { ([ExtendedParameterStringS, ExtendedParameterIndex], "info[index] as a parameter") } },
-				{ "IsLower", new() { ([ExtendedParameterStringS, ExtendedParameterIndex], "info[index] as a parameter") } },
-				{ "IsSeparator", new() { ([ExtendedParameterStringS, ExtendedParameterIndex], "info[index] as a parameter") } },
-				{ "IsUpper", new() { ([ExtendedParameterStringS, ExtendedParameterIndex], "info[index] as a parameter") } },
-				{ "IsWhiteSpace", new() { ([ExtendedParameterStringS, ExtendedParameterIndex], "info[index] as a parameter") } }
-			}
-		},
-		{
-			ExtendedTypeString, OutdatedStringMethodOverloads
-		}
-	};
-
-	/// <summary>
 	/// Sorted by Container, also contains ParameterTypes, ParameterNames, ParameterRestrictions, ParameterAttributes, ParameterDefaultValues and UseInstead suggestions.
 	/// </summary>
 	public static SortedDictionary<String, OutdatedMethodOverloads> OutdatedConstructors { get; } = [];
 
-	public static G.SortedSet<String> NotImplementedOperators { get; } = ["<<<", ">>>"];
+	public static G.SortedSet<String> NotImplementedOperators { get; } = [];
 	// To specify non-associative N-ary operator, set OperandsCount to -1. To specify postfix unary operator, set it to -2.
 
 	/// <summary>
@@ -1254,6 +1252,91 @@ public static class BuiltInMemberCollections
 			return new([new(BlockType.Extra, basic, 1)]);
 	}
 
+	public static async Task<List<string>> DownloadPackage(string packageId)
+	{
+		var downloadDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Downloaded");
+		var extractDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Extracted");
+		if (Directory.Exists(extractDir))
+			Directory.Delete(extractDir, true);
+		var source = new PackageSource("https://api.nuget.org/v3/index.json");
+		var sourceRepository = new SourceRepository(source, Repository.Provider.GetCoreV3());
+		var metadataResource = await sourceRepository.GetResourceAsync<PackageMetadataResource>();
+		var metadata = await metadataResource.GetMetadataAsync(packageId, includePrerelease: false, includeUnlisted: false,
+			new(), new NullLogger(), CancellationToken.None);
+		var maxVersion = metadata.Max(x => x.Identity.Version);
+		var packageIdentity = metadata.FindAll(x => x.Identity.Version == maxVersion).Convert(x => x.Identity).FirstOrDefault()
+			?? throw new NonExistentPackageException();
+		var downloadResource = await sourceRepository.GetResourceAsync<DownloadResource>();
+		var downloadResult = await downloadResource.GetDownloadResourceResultAsync(packageIdentity,
+			new PackageDownloadContext(new SourceCacheContext()), downloadDir, new NullLogger(), CancellationToken.None);
+		if (downloadResult.Status != DownloadResourceResultStatus.Available)
+			throw new NonExistentPackageException();
+		await VerifyPackageSignature(downloadResult.PackageStream);
+		var nupkgStream = downloadResult.PackageStream;
+		Directory.CreateDirectory(extractDir);
+		await ZipFile.ExtractToDirectoryAsync(nupkgStream, extractDir, true);
+		var dllFiles = Directory.GetFiles(extractDir, "*.dll", SearchOption.AllDirectories)
+			.Filter(f => f.Contains("/lib/") || f.Contains(@"\lib\")).ToList();
+		if (!dllFiles.Any())
+			throw new NonExistentPackageException();
+		var loadedAssemblies = new ParallelHashSet<Assembly>(new EComparer<Assembly>((x, y) => x.FullName == y.FullName,
+			x => x.FullName?.GetHashCode() ?? 0));
+		Parallel.ForEach(dllFiles, dllPath =>
+		{
+			try
+			{
+				var assembly = Assembly.LoadFrom(dllPath);
+				loadedAssemblies.Add(assembly);
+			}
+			catch
+			{
+				// Just skip the assembly if it cannot be loaded
+			}
+		});
+		foreach (var assembly in loadedAssemblies)
+		{
+			try
+			{
+				loadedAssemblies.Add(assembly);
+				foreach (var type in assembly.GetTypes())
+				{
+					ImportedNamespaces.Add(type.Namespace);
+					ImportedTypes.TryAdd((type.Namespace, ((String)type.Name).GetBefore('`')), type);
+				}
+			}
+			catch
+			{
+				// Just skip the assembly if it cannot be loaded
+			}
+		}
+		return loadedAssemblies.ToList(a => a.FullName ?? "netstandard");
+	}
+
+	private static async Task VerifyPackageSignature(Stream packageStream)
+	{
+		var package = new PackageArchiveReader(packageStream);
+		var signaturePath = package.GetFiles()
+			.Find(f => f.EndsWith(".signature.p7s"));
+		if (string.IsNullOrEmpty(signaturePath))
+			throw new WrongSignatureException();
+		var signature = package.GetStream(signaturePath) ?? throw new WrongSignatureException();
+		try
+		{
+			SignedCms signedCms = new();
+			var signatureBytes = GC.AllocateUninitializedArray<byte>(checked((int)signature.Length));
+			await signature.ReadExactlyAsync(signatureBytes);
+			signedCms.Decode(signatureBytes);
+			signedCms.CheckSignature(true);
+			var certificates = signedCms.SignerInfos[0].Certificate;
+			if (!(certificates?.Verify() ?? false))
+				throw new WrongSignatureException();
+		}
+		catch (CryptographicException)
+		{
+			throw new WrongSignatureException();
+		}
+	}
+
 	public static BlockStack GetNamespaceStack(String basic)
 	{
 		var split = basic.Split('.');
@@ -1265,27 +1348,39 @@ public static class BuiltInMemberCollections
 		function.Parameters.GetSlice((function.Attributes & FunctionAttributes.Extent) != 0 ? 1 : 0);
 }
 
-public class ViewModelBase : ReactiveObject
+public class NonExistentPackageException : Exception
 {
+	public NonExistentPackageException() : base("Ошибка, такой NuGet-пакет не существует.") { }
+
+	public NonExistentPackageException(string? message) : base(message) { }
+
+	public NonExistentPackageException(string? message, Exception? innerException) : base(message, innerException) { }
 }
 
-public class InternalViewModel : ViewModelBase
+public class WrongSignatureException : Exception
 {
+	public WrongSignatureException() : base("Ошибка, нельзя использовать этот пакет из-за неправильной подписи.") { }
+
+	public WrongSignatureException(string? message) : base(message) { }
+
+	public WrongSignatureException(string? message, Exception? innerException) : base(message, innerException) { }
 }
+
+public class InternalViewModel : ReactiveObject { }
 
 public class GUIWindow : Window
 {
 	public GUIWindow() => InitializeComponent();
 
-	public void InitializeComponent() => AvaloniaRuntimeXamlLoader.Load(new RuntimeXamlLoaderDocument(this, """
+	public void InitializeComponent() => AvaloniaRuntimeXamlLoader.Load(new RuntimeXamlLoaderDocument(this, $"""
 		<Window xmlns="https://github.com/avaloniaui"
 				xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-				xmlns:vm="using:Unvariable.NStar"
+				xmlns:vm="using:{nameof(Unvariable)}.{nameof(NStar)}"
 				xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 				xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-				xmlns:views="clr-namespace:Unvariable.NStar"
-				x:Class="Unvariable.NStar.GUIWindow"
-				x:DataType="vm:InternalViewModel"
+				xmlns:views="clr-namespace:{nameof(Unvariable)}.{nameof(NStar)}"
+				x:Class="Unvariable.NStar.{nameof(GUIWindow)}"
+				x:DataType="vm:{nameof(InternalViewModel)}"
 				Title="Unvariable.NStar"
 				Width="1024"
 				Height="768"
