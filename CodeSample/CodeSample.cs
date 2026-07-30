@@ -1083,7 +1083,7 @@ public class CodeSample(String newString)
 		{
 			if (condition)
 			{
-				GenerateMessage(0x9022, pos - s.Length);
+				GenerateMessage(0x901B, pos - s.Length);
 				wreckOccurred = true;
 			}
 			else if (nestedConditions > 0)

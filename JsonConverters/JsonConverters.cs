@@ -3,11 +3,11 @@ using NStar.Core;
 using NStar.Mpir;
 using System;
 using System.Collections;
-using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using static Unvariable.NStar.TypeConverters;
 using static System.Math;
+using static Unvariable.NStar.TypeConverters;
+using Complex = RedStarMath.Complex;
 using String = NStar.Core.String;
 
 namespace Unvariable.NStar;

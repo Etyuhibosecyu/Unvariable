@@ -2,15 +2,15 @@
 global using NStar.Linq;
 global using System;
 global using System.Diagnostics;
+global using static System.Math;
 global using static Unvariable.NStar.BuiltInMemberCollections;
 global using static Unvariable.NStar.NStarType;
 global using static Unvariable.NStar.TypeConverters;
-global using static System.Math;
+global using Complex = RedStarMath.Complex;
 global using String = NStar.Core.String;
 using NStar.Mpir;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Numerics;
 
 namespace Unvariable.NStar;
 

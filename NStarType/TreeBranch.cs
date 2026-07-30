@@ -187,9 +187,13 @@ public sealed class TreeBranch
 
 	private string ToString(BlockStack container)
 	{
-		var infoString = Name + (RedStarLinq.Equals(container, Container) ? "" : Container.StartsWith(container)
-			? "@" + string.Join(".", Container.Skip(container.Length).ToArray(x => x.ToString()))
-			: throw new ArgumentException(null, nameof(container)));
+		string? infoString;
+		if (RedStarLinq.Equals(container, Container))
+			infoString = Name.ToString();
+		else if (Container.StartsWith(container))
+			infoString = Name + ("@" + string.Join(".", Container.Skip(container.Length).ToArray(x => x.ToString())));
+		else
+			throw new ArgumentException(null, nameof(container));
 		if (Length == 0)
 			return (Extra is null ? infoString : "(" + infoString + " :: " + Extra.ToString() + ")") + "#" + Pos.ToString();
 		return "(" + infoString + " : " + string.Join(", ", Elements.ToArray(x => x.ToString(Container)))

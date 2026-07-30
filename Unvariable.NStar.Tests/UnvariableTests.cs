@@ -954,9 +954,9 @@ Error 4001 in line 1 at position 20: the identifier ""int"" is not defined in th
 Error 4001 in line 2 at position 7: the identifier ""typename"" is not defined in this location
 ")]
 	[DataRow(@"return Sqrt(i)
-", "0.7071067811865476+0.7071067811865475i", "Ошибок нет")]
+", "0.7071067811865476+0.7071067811865476i", "Ошибок нет")]
 	[DataRow(@"return Sqrt(-i)
-", "0.7071067811865476-0.7071067811865475i", "Ошибок нет")]
+", "0.7071067811865476-0.7071067811865476i", "Ошибок нет")]
 	[DataRow(@"return Exp(i)
 ", "0.5403023058681398+0.8414709848078965i", "Ошибок нет")]
 	[DataRow(@"return Exp(-i)
@@ -985,10 +985,10 @@ Error 4001 in line 2 at position 7: the identifier ""typename"" is not defined i
 ", "1.6094379124341003+0i", "Ошибок нет")]
 	[DataRow(@"var x = Sqrt(i)
 return x
-", "0.7071067811865476+0.7071067811865475i", "Ошибок нет")]
+", "0.7071067811865476+0.7071067811865476i", "Ошибок нет")]
 	[DataRow(@"var x = Sqrt(-i)
 return x
-", "0.7071067811865476-0.7071067811865475i", "Ошибок нет")]
+", "0.7071067811865476-0.7071067811865476i", "Ошибок нет")]
 	[DataRow(@"var x = Exp(i)
 return x
 ", "0.5403023058681398+0.8414709848078965i", "Ошибок нет")]
@@ -1029,10 +1029,10 @@ return x
 ", "1.6094379124341003+0i", "Ошибок нет")]
 	[DataRow(@"var x = i
 return Sqrt(x)
-", "0.7071067811865476+0.7071067811865475i", "Ошибок нет")]
+", "0.7071067811865476+0.7071067811865476i", "Ошибок нет")]
 	[DataRow(@"var x = -i
 return Sqrt(x)
-", "0.7071067811865476-0.7071067811865475i", "Ошибок нет")]
+", "0.7071067811865476-0.7071067811865476i", "Ошибок нет")]
 	[DataRow(@"var x = i
 return Exp(x)
 ", "0.5403023058681398+0.8414709848078965i", "Ошибок нет")]
@@ -1176,7 +1176,7 @@ complex prod = c1 * c2
 complex quot = c1 / c2
 complex conjugate = complex.Conjugate(c1)
 complex sqrt = complex.Sqrt(c1)
-complex log = complex.Log(c1)
+complex log = complex.Ln(c1)
 real abs = c1.Magnitude
 real arg = c1.Phase
 bool eq = c1 == c2
@@ -2253,7 +2253,7 @@ else if (2 == 2)
 	[DataRow(@"if (1 == 1)
 else if (2 == 2)
 	2
-", NullString, @"Wreck 9022 in line 2 at position 0: either condition without the core or ""else"" without the ""if"" detected
+", NullString, @"Wreck 901B in line 2 at position 0: either condition without the core or ""else"" without the ""if"" detected
 ")]
 	[DataRow(@"var n = 5
 return 1 << n + 3
@@ -2802,6 +2802,2618 @@ Season s = Season.Autumn
 return Flags.Flag1
 ", "null", @"Error 4014 in line 4 at position 9: cannot convert from the type ""short int"" to the type ""byte""
 ")]
+	[DataRow(@"using System
+using System.Net
+using System.Text
+if (1 == 1)
+	return null
+IO TcpListener tcpListener = new((IO IPAddress).Any, 11000)
+tcpListener.Start()
+var client = tcpListener.AcceptTcpClient()
+var stream = client.GetStream()
+() byte receiveLen = RedStarLinq.EmptyList[byte](4)
+stream.ReadExactly(receiveLen)
+var receiveLen2 = BitConverter.ToInt(receiveLen)
+var receive = RedStarLinq.EmptyList[byte](receiveLen2)
+stream.ReadExactly(receive)
+return Encoding.UTF8.GetString(receive).ToString()
+", "null", "Ошибок нет")]
+	[DataRow(@"using System
+using System.Net
+using System.Text
+if (1 == 1)
+	return null
+IO TcpClient client = new()
+client.Connect(new((IO IPAddress).Loopback, 11000))
+var netStream = client.GetStream()
+var toSend = Encoding.UTF8.GetBytes(""Привет!"")
+var toSendLen = BitConverter.GetBytes(toSend.Length)
+netStream.Write(toSendLen)
+netStream.Write(toSend)
+netStream.Flush()
+", "null", "Ошибок нет")]
+	[DataRow(@"Class MyClass
+{
+	int a = 5;
+	real b = 3.14159;
+	string c = ""A"";
+
+	Constructor(bool bool)
+	{
+		if (bool)
+			a = 12;
+	}
+}
+MyClass a1 = new MyClass();
+MyClass a2 = new MyClass(8, 2.71828, ""$"");
+MyClass a3 = new MyClass(8, 2.71828);
+MyClass a4 = new MyClass(true);
+return (a1, a2, a3, a4);
+", """(new MyClass(5, 3.14159, "A"), new MyClass(8, 2.71828, "$"), new MyClass(8, 2.71828, "A"), new MyClass(12, 3.14159, "A"))""", "Ошибок нет")]
+	[DataRow(@"Namespace MyNamespace
+{
+	Namespace MyNamespace
+	{
+		Class MyClass
+		{
+			int a = 5;
+			real b = 3.14159;
+			string c = ""A"";
+
+			Constructor(bool bool)
+			{
+				if (bool)
+					a = 12;
+			}
+		}
+	}
+}
+MyNamespace.MyNamespace.MyClass a1 = new MyNamespace.MyNamespace.MyClass();
+MyNamespace.MyNamespace.MyClass a2 = new MyNamespace.MyNamespace.MyClass(8, 2.71828, ""$"");
+MyNamespace.MyNamespace.MyClass a3 = new MyNamespace.MyNamespace.MyClass(8, 2.71828);
+MyNamespace.MyNamespace.MyClass a4 = new MyNamespace.MyNamespace.MyClass(true);
+return (a1, a2, a3, a4);
+", """(new MyClass(5, 3.14159, "A"), new MyClass(8, 2.71828, "$"), new MyClass(8, 2.71828, "A"), new MyClass(12, 3.14159, "A"))""", "Ошибок нет")]
+	[DataRow(@"Namespace MyNamespace
+{
+	abstract Class MyNamespace2
+	{
+		Class MyClass
+		{
+			int a = 5;
+			real b = 3.14159;
+			string c = ""A"";
+
+			Constructor(bool bool)
+			{
+				if (bool)
+					a = 12;
+			}
+		}
+	}
+}
+MyNamespace.MyNamespace2.MyClass a1 = new MyNamespace.MyNamespace2.MyClass();
+MyNamespace.MyNamespace2.MyClass a2 = new MyNamespace.MyNamespace2.MyClass(8, 2.71828, ""$"");
+MyNamespace.MyNamespace2.MyClass a3 = new MyNamespace.MyNamespace2.MyClass(8, 2.71828);
+MyNamespace.MyNamespace2.MyClass a4 = new MyNamespace.MyNamespace2.MyClass(true);
+return (a1, a2, a3, a4);
+", """(new MyClass(5, 3.14159, "A"), new MyClass(8, 2.71828, "$"), new MyClass(8, 2.71828, "A"), new MyClass(12, 3.14159, "A"))""", "Ошибок нет")]
+	[DataRow(@"Namespace MyNamespace
+{
+	static Class MyNamespace2
+	{
+		Class MyClass
+		{
+			int a = 5;
+			real b = 3.14159;
+			string c = ""A"";
+
+			Constructor(bool bool)
+			{
+				if (bool)
+					a = 12;
+			}
+		}
+	}
+}
+MyNamespace.MyNamespace2.MyClass a1 = new MyNamespace.MyNamespace2.MyClass();
+MyNamespace.MyNamespace2.MyClass a2 = new MyNamespace.MyNamespace2.MyClass(8, 2.71828, ""$"");
+MyNamespace.MyNamespace2.MyClass a3 = new MyNamespace.MyNamespace2.MyClass(8, 2.71828);
+MyNamespace.MyNamespace2.MyClass a4 = new MyNamespace.MyNamespace2.MyClass(true);
+return (a1, a2, a3, a4);
+", """(new MyClass(5, 3.14159, "A"), new MyClass(8, 2.71828, "$"), new MyClass(8, 2.71828, "A"), new MyClass(12, 3.14159, "A"))""", "Ошибок нет")]
+	[DataRow(@"(int, int)[2] Function F()
+{
+	Class MyClass
+	{
+		int a = 0;
+	}
+	MyClass b = new MyClass(5);
+	return ((b.a, new MyClass(8).a), (b.a, new MyClass(8).a));
+}
+return F();
+", "((5, 8), (5, 8))", "Ошибок нет")]
+	[DataRow(@"Class MyClass
+{
+	int Function F1()
+	{
+		return 0;
+	}
+
+	int Function F2(int n)
+	{
+		return n * n;
+	}
+
+	static int Function G1()
+	{
+		return 0;
+	}
+
+	static int Function G2(int n)
+	{
+		return n * n;
+	}
+}
+int Function F1()
+{
+	return 0;
+}
+
+int Function F2(int n)
+{
+	return n * n;
+}
+var a = new MyClass();
+return (F1(10), F2(10, 10), F2(10.01), a.F1(10), a.F2(10, 10), a.F2(10.01), MyClass.G1(10), MyClass.G2(10, 10), MyClass.G2(10.01));
+", NullString, @"Error 4022 in line 33 at position 11: the function ""F1"" must have 0 parameters
+Error 4022 in line 33 at position 19: the function ""F2"" must have 1 parameters
+Error 4027 in line 33 at position 31: the conversion from the type ""real"" to the type ""int"" is possible only in the function return, not in the direct assignment and not in the call
+Error 4022 in line 33 at position 44: the function ""F1"" must have 0 parameters
+Error 4022 in line 33 at position 54: the function ""F2"" must have 1 parameters
+Error 4027 in line 33 at position 68: the conversion from the type ""real"" to the type ""int"" is possible only in the function return, not in the direct assignment and not in the call
+Error 4022 in line 33 at position 87: the function ""G1"" must have 0 parameters
+Error 4022 in line 33 at position 103: the function ""G2"" must have 1 parameters
+Error 4027 in line 33 at position 123: the conversion from the type ""real"" to the type ""int"" is possible only in the function return, not in the direct assignment and not in the call
+")]
+	[DataRow(@"static Class MyClass
+{
+	null Function F()
+	{
+	}
+	int Function F(int x)
+	{
+		return x * x;
+	}
+}
+MyClass.F();
+return MyClass.F(5);
+", "25", "Ошибок нет")]
+	[DataRow(@"static abstract Class MyClass
+{
+	null Function F()
+	{
+	}
+	int Function F(int x)
+	{
+		return x * x;
+	}
+}
+MyClass.F();
+return MyClass.F(5);
+", "25", @"Error 0005 in line 1 at position 7: incorrect word or order of words in construction declaration
+")]
+	[DataRow(@"static sealed Class MyClass
+{
+	null Function F()
+	{
+	}
+	int Function F(int x)
+	{
+		return x * x;
+	}
+}
+MyClass.F();
+return MyClass.F(5);
+", "25", @"Error 0005 in line 1 at position 7: incorrect word or order of words in construction declaration
+")]
+	[DataRow(@"static Class MyClass
+{
+	int Function F(int x)
+	{
+		F();
+		null Function F()
+		{
+		}
+		return x * x;
+	}
+}
+return MyClass.F(5);
+", "25", "Ошибок нет")]
+	[DataRow(@"static Class MyClass
+{
+	int Function F(int x)
+	{
+		null Function F()
+		{
+		}
+		F();
+		return x * x;
+	}
+}
+return MyClass.F(5);
+", "25", "Ошибок нет")]
+	[DataRow(@"Class MyClass
+{
+	null Function F()
+	{
+	}
+	int Function F(int x)
+	{
+		return x * x;
+	}
+}
+new MyClass().F();
+return new MyClass().F(5);
+", "25", "Ошибок нет")]
+	[DataRow(@"Class MyClass
+{
+	int Function F(int x)
+	{
+		F();
+		null Function F()
+		{
+		}
+		return x * x;
+	}
+}
+return new MyClass().F(5);
+", "25", "Ошибок нет")]
+	[DataRow(@"Class MyClass
+{
+	int Function F(int x)
+	{
+		null Function F()
+		{
+		}
+		F();
+		return x * x;
+	}
+}
+return new MyClass().F(5);
+", "25", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+
+Class MyClass : ListHashSet[string]
+{
+}
+var hs = new MyClass();
+hs.Add("1");
+hs.Add("2");
+hs.Add("3");
+hs.Add("2");
+return hs;
+
+""", """("1", "2", "3")""", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+
+Class MyClass : ListHashSet[string]
+{
+}
+MyClass Function F()
+{
+	var hs = new MyClass();
+	hs.Add("1");
+	hs.Add("2");
+	hs.Add("3");
+	hs.Add("2");
+	return hs;
+}
+return F();
+
+""", """("1", "2", "3")""", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+
+Class MyClass : ListHashSet[string]
+{
+}
+MyClass Function F()
+{
+	var hs = new MyClass();
+	hs.Add("1");
+	hs.Add("2");
+	hs.Add("3");
+	hs.Add("2");
+	return hs;
+}
+return F().Length;
+
+""", "3", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+
+Class MyClass : ListHashSet[string]
+{
+}
+MyClass Function F()
+{
+	var hs = new MyClass();
+	hs.Add("1");
+	hs.Add("2");
+	hs.Add("3");
+	hs.Add("2");
+	return hs;
+}
+return F().RemoveAt(2);
+
+""", """("1", "3")""", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+
+Class MyClass : ListHashSet[string]
+{
+}
+Class MyClass2 : MyClass
+{
+}
+var hs = new MyClass2();
+hs.Add("1");
+hs.Add("2");
+hs.Add("3");
+hs.Add("2");
+return hs;
+
+""", """("1", "2", "3")""", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+
+Class MyClass : ListHashSet[string]
+{
+}
+Class MyClass2 : MyClass
+{
+}
+MyClass2 Function F()
+{
+	var hs = new MyClass2();
+	hs.Add("1");
+	hs.Add("2");
+	hs.Add("3");
+	hs.Add("2");
+	return hs;
+}
+return F();
+
+""", """("1", "2", "3")""", "Ошибок нет")]
+	[DataRow(@"using System.Collections;
+Class MyClass : ListHashSet[string]
+{
+}
+Class MyClass2 : MyClass
+{
+}
+MyClass2 Function F()
+{
+	var hs = new MyClass2();
+	hs.Add(""1"");
+	hs.Add(""2"");
+	hs.Add(""3"");
+	hs.Add(""2"");
+	return hs;
+}
+return F().Length;
+", "3", "Ошибок нет")]
+	[DataRow(@"using System.Collections;
+Class MyClass : ListHashSet[string]
+{
+}
+Class MyClass2 : MyClass
+{
+}
+MyClass2 Function F()
+{
+	var hs = new MyClass2();
+	hs.Add(""1"");
+	hs.Add(""2"");
+	hs.Add(""3"");
+	hs.Add(""2"");
+	return hs;
+}
+return F().RemoveAt(2);
+", """("1", "3")""", "Ошибок нет")]
+	[DataRow(@"using System.Collections;
+Class MyClass : ListHashSet[string]
+{
+}
+Class MyClass2 : ListHashSet[string]
+{
+}
+var hs = new MyClass2();
+hs.Add(""1"");
+hs.Add(""2"");
+hs.Add(""3"");
+hs.Add(""2"");
+return hs;
+", """("1", "2", "3")""", "Ошибок нет")]
+	[DataRow(@"using System.Collections;
+Class MyClass : ListHashSet[string]
+{
+}
+Class MyClass2 : ListHashSet[string]
+{
+}
+MyClass2 Function F()
+{
+	var hs = new MyClass2();
+	hs.Add(""1"");
+	hs.Add(""2"");
+	hs.Add(""3"");
+	hs.Add(""2"");
+	return hs;
+}
+return F();
+", """("1", "2", "3")""", "Ошибок нет")]
+	[DataRow(@"using System.Collections;
+Class MyClass : ListHashSet[string]
+{
+}
+Class MyClass2 : ListHashSet[string]
+{
+}
+MyClass2 Function F()
+{
+	var hs = new MyClass2();
+	hs.Add(""1"");
+	hs.Add(""2"");
+	hs.Add(""3"");
+	hs.Add(""2"");
+	return hs;
+}
+return F().Length;
+", "3", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+Class MyClass : ListHashSet[string]
+{
+}
+Class MyClass2 : ListHashSet[string]
+{
+}
+MyClass2 Function F()
+{
+	var hs = new MyClass2();
+	hs.Add("1");
+	hs.Add("2");
+	hs.Add("3");
+	hs.Add("2");
+	return hs;
+}
+return F().RemoveAt(2);
+
+""", """("1", "3")""", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+abstract Class MyClass : ListHashSet[string]
+{
+}
+MyClass Function F()
+{
+	var hs = new MyClass();
+	hs.Add("1");
+	hs.Add("2");
+	hs.Add("3");
+	hs.Add("2");
+	return hs;
+}
+return F();
+
+""", NullString, """
+Error 2023 in line 7 at position 14: cannot create an instance of the abstract type "MyClass"
+Error 4000 in line 7 at position 21: internal compiler error #4
+Error 4011 in line 7 at position 1: the variable declared with the keyword "var" must be assigned explicitly and in the same expression
+Error 4001 in line 8 at position 1: the identifier "hs" is not defined in this location
+Error 4001 in line 9 at position 1: the identifier "hs" is not defined in this location
+Error 4001 in line 10 at position 1: the identifier "hs" is not defined in this location
+Error 4001 in line 11 at position 1: the identifier "hs" is not defined in this location
+Error 4001 in line 12 at position 8: the identifier "hs" is not defined in this location
+
+""")]
+	[DataRow("""
+using System.Collections;
+
+Class MyClass : ListHashSet[int]
+{
+}
+var hs = new MyClass();
+hs.Add(1);
+hs.Add(2);
+hs.Add(3);
+hs.Add(2);
+return hs;
+
+""", """(1, 2, 3)""", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+
+Class MyClass : ListHashSet[int]
+{
+}
+MyClass Function F()
+{
+	var hs = new MyClass();
+	hs.Add(1);
+	hs.Add(2);
+	hs.Add(3);
+	hs.Add(2);
+	return hs;
+}
+return F();
+
+""", """(1, 2, 3)""", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+
+Class MyClass : ListHashSet[int]
+{
+}
+MyClass Function F()
+{
+	var hs = new MyClass();
+	hs.Add(1);
+	hs.Add(2);
+	hs.Add(3);
+	hs.Add(2);
+	return hs;
+}
+return F().Length;
+
+""", "3", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+
+Class MyClass : ListHashSet[int]
+{
+}
+MyClass Function F()
+{
+	var hs = new MyClass();
+	hs.Add(1);
+	hs.Add(2);
+	hs.Add(3);
+	hs.Add(2);
+	return hs;
+}
+return F().RemoveAt(2);
+
+""", """(1, 3)""", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+
+Class MyClass : ListHashSet[int]
+{
+}
+Class MyClass2 : MyClass
+{
+}
+var hs = new MyClass2();
+hs.Add(1);
+hs.Add(2);
+hs.Add(3);
+hs.Add(2);
+return hs;
+
+""", """(1, 2, 3)""", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+
+Class MyClass : ListHashSet[int]
+{
+}
+Class MyClass2 : MyClass
+{
+}
+MyClass2 Function F()
+{
+	var hs = new MyClass2();
+	hs.Add(1);
+	hs.Add(2);
+	hs.Add(3);
+	hs.Add(2);
+	return hs;
+}
+return F();
+
+""", """(1, 2, 3)""", "Ошибок нет")]
+	[DataRow(@"using System.Collections;
+Class MyClass : ListHashSet[int]
+{
+}
+Class MyClass2 : MyClass
+{
+}
+MyClass2 Function F()
+{
+	var hs = new MyClass2();
+	hs.Add(1);
+	hs.Add(2);
+	hs.Add(3);
+	hs.Add(2);
+	return hs;
+}
+return F().Length;
+", "3", "Ошибок нет")]
+	[DataRow(@"using System.Collections;
+Class MyClass : ListHashSet[int]
+{
+}
+Class MyClass2 : MyClass
+{
+}
+MyClass2 Function F()
+{
+	var hs = new MyClass2();
+	hs.Add(1);
+	hs.Add(2);
+	hs.Add(3);
+	hs.Add(2);
+	return hs;
+}
+return F().RemoveAt(2);
+", """(1, 3)""", "Ошибок нет")]
+	[DataRow(@"using System.Collections;
+Class MyClass : ListHashSet[int]
+{
+}
+Class MyClass2 : ListHashSet[int]
+{
+}
+var hs = new MyClass2();
+hs.Add(1);
+hs.Add(2);
+hs.Add(3);
+hs.Add(2);
+return hs;
+", """(1, 2, 3)""", "Ошибок нет")]
+	[DataRow(@"using System.Collections;
+Class MyClass : ListHashSet[int]
+{
+}
+Class MyClass2 : ListHashSet[int]
+{
+}
+MyClass2 Function F()
+{
+	var hs = new MyClass2();
+	hs.Add(1);
+	hs.Add(2);
+	hs.Add(3);
+	hs.Add(2);
+	return hs;
+}
+return F();
+", """(1, 2, 3)""", "Ошибок нет")]
+	[DataRow(@"using System.Collections;
+Class MyClass : ListHashSet[int]
+{
+}
+Class MyClass2 : ListHashSet[int]
+{
+}
+MyClass2 Function F()
+{
+	var hs = new MyClass2();
+	hs.Add(1);
+	hs.Add(2);
+	hs.Add(3);
+	hs.Add(2);
+	return hs;
+}
+return F().Length;
+", "3", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+Class MyClass : ListHashSet[int]
+{
+}
+Class MyClass2 : ListHashSet[int]
+{
+}
+MyClass2 Function F()
+{
+	var hs = new MyClass2();
+	hs.Add(1);
+	hs.Add(2);
+	hs.Add(3);
+	hs.Add(2);
+	return hs;
+}
+return F().RemoveAt(2);
+
+""", """(1, 3)""", "Ошибок нет")]
+	[DataRow("""
+using System.Collections;
+abstract Class MyClass : ListHashSet[int]
+{
+}
+MyClass Function F()
+{
+	var hs = new MyClass();
+	hs.Add(1);
+	hs.Add(2);
+	hs.Add(3);
+	hs.Add(2);
+	return hs;
+}
+return F();
+
+""", NullString, """
+Error 2023 in line 7 at position 14: cannot create an instance of the abstract type "MyClass"
+Error 4000 in line 7 at position 21: internal compiler error #4
+Error 4011 in line 7 at position 1: the variable declared with the keyword "var" must be assigned explicitly and in the same expression
+Error 4001 in line 8 at position 1: the identifier "hs" is not defined in this location
+Error 4001 in line 9 at position 1: the identifier "hs" is not defined in this location
+Error 4001 in line 10 at position 1: the identifier "hs" is not defined in this location
+Error 4001 in line 11 at position 1: the identifier "hs" is not defined in this location
+Error 4001 in line 12 at position 8: the identifier "hs" is not defined in this location
+
+""")]
+	[DataRow(@"Class MyClass
+{
+	int a = 5;
+	real b = 3.14159;
+	string c = ""A"";
+}
+
+Class MyClass2 : MyClass
+{
+	Constructor(bool bool)
+	{
+		if (bool)
+			a = 12;
+	}
+}
+MyClass2 a1 = new MyClass2();
+MyClass2 a2 = new MyClass2(8, 2.71828, ""$"");
+MyClass2 a3 = new MyClass2(8, 2.71828);
+MyClass2 a4 = new MyClass2(true);
+return (a1, a2, a3, a4);
+", """(new MyClass2(5, 3.14159, "A"), new MyClass2(8, 2.71828, "$"), new MyClass2(8, 2.71828, "A"), new MyClass2(12, 3.14159, "A"))""", "Ошибок нет")]
+	[DataRow(@"Class MyClass
+{
+	int a = 5;
+	real b = 3.14159;
+	string c = ""A"";
+}
+
+Class MyClass2 : MyClass
+{
+	Constructor(bool bool)
+	{
+		if (bool)
+			a = 12;
+	}
+}
+MyClass a1 = new MyClass2();
+MyClass a2 = new MyClass2(8, 2.71828, ""$"");
+MyClass a3 = new MyClass2(8, 2.71828);
+MyClass a4 = new MyClass2(true);
+return (a1, a2, a3, a4);
+", """(new MyClass2(5, 3.14159, "A"), new MyClass2(8, 2.71828, "$"), new MyClass2(8, 2.71828, "A"), new MyClass2(12, 3.14159, "A"))""", "Ошибок нет")]
+	[DataRow(@"Namespace MyNamespace
+{
+	Namespace MyNamespace
+	{
+		Class MyClass
+		{
+			int a = 5;
+			real b = 3.14159;
+			string c = ""A"";
+		}
+	}
+}
+
+Class MyClass2 : MyNamespace.MyNamespace.MyClass
+{
+	Constructor(bool bool)
+	{
+		if (bool)
+			a = 12;
+	}
+}
+MyClass2 a1 = new MyClass2();
+MyClass2 a2 = new MyClass2(8, 2.71828, ""$"");
+MyClass2 a3 = new MyClass2(8, 2.71828);
+MyClass2 a4 = new MyClass2(true);
+return (a1, a2, a3, a4);
+", """(new MyClass2(5, 3.14159, "A"), new MyClass2(8, 2.71828, "$"), new MyClass2(8, 2.71828, "A"), new MyClass2(12, 3.14159, "A"))""", "Ошибок нет")]
+	[DataRow(@"Namespace MyNamespace
+{
+	static Class MyNamespace2
+	{
+		Class MyClass
+		{
+			int a = 5;
+			real b = 3.14159;
+			string c = ""A"";
+		}
+	}
+}
+
+Class MyClass2 : MyNamespace.MyNamespace2.MyClass
+{
+	Constructor(bool bool)
+	{
+		if (bool)
+			a = 12;
+	}
+}
+MyClass2 a1 = new MyClass2();
+MyClass2 a2 = new MyClass2(8, 2.71828, ""$"");
+MyClass2 a3 = new MyClass2(8, 2.71828);
+MyClass2 a4 = new MyClass2(true);
+return (a1, a2, a3, a4);
+", """(new MyClass2(5, 3.14159, "A"), new MyClass2(8, 2.71828, "$"), new MyClass2(8, 2.71828, "A"), new MyClass2(12, 3.14159, "A"))""", "Ошибок нет")]
+	[DataRow(@"Namespace MyNamespace
+{
+	sealed Class MyNamespace2
+	{
+		Class MyClass
+		{
+			int a = 5;
+			real b = 3.14159;
+			string c = ""A"";
+		}
+	}
+}
+
+Class MyClass2 : MyNamespace.MyNamespace2.MyClass
+{
+	Constructor(bool bool)
+	{
+		if (bool)
+			a = 12;
+	}
+}
+MyClass2 a1 = new MyClass2();
+MyClass2 a2 = new MyClass2(8, 2.71828, ""$"");
+MyClass2 a3 = new MyClass2(8, 2.71828);
+MyClass2 a4 = new MyClass2(true);
+return (a1, a2, a3, a4);
+", """(new MyClass2(5, 3.14159, "A"), new MyClass2(8, 2.71828, "$"), new MyClass2(8, 2.71828, "A"), new MyClass2(12, 3.14159, "A"))""", "Ошибок нет")]
+	[DataRow(@"Class MyClass
+{
+	int a = 5;
+	real b = 3.14159;
+}
+
+Class MyClass2 : MyClass
+{
+	string c = ""A"";
+
+	Constructor(bool bool)
+	{
+		if (bool)
+			a = 12;
+	}
+}
+MyClass2 a1 = new MyClass2();
+MyClass2 a2 = new MyClass2(8, 2.71828, ""$"");
+MyClass2 a3 = new MyClass2(8, 2.71828);
+MyClass2 a4 = new MyClass2(true);
+return (a1, a2, a3, a4);
+", """(new MyClass2(5, 3.14159, "A"), new MyClass2(8, 2.71828, "$"), new MyClass2(8, 2.71828, "A"), new MyClass2(12, 3.14159, "A"))""", "Ошибок нет")]
+	[DataRow(@"static Class MyClass
+{
+	int a = 5;
+	real b = 3.14159;
+	string c = ""A"";
+}
+
+Class MyClass2 : MyClass
+{
+	Constructor(bool bool)
+	{
+		if (bool)
+			a = 12;
+	}
+}
+MyClass2 a1 = new MyClass2();
+MyClass2 a2 = new MyClass2(8, 2.71828, ""$"");
+MyClass2 a3 = new MyClass2(8, 2.71828);
+MyClass2 a4 = new MyClass2(true);
+return (a1, a2, a3, a4);
+", """(new MyClass2(), null, null, new MyClass2())""", @"Error 2015 in line 8 at position 17: expected: non-sealed class or interface
+Error 4001 in line 13 at position 3: the identifier ""a"" is not defined in this location
+Error 4060 in line 17 at position 27: the constructor of the type ""MyClass2"" must have from 0 to 1 parameters
+Error 4060 in line 18 at position 27: the constructor of the type ""MyClass2"" must have from 0 to 1 parameters
+")]
+	[DataRow(@"Class MyClass
+{
+	int a = 5;
+	real b = 3.14159;
+	string c = ""A"";
+}
+
+static Class MyClass2 : MyClass
+{
+	Constructor(bool bool)
+	{
+		if (bool)
+			a = 12;
+	}
+}
+MyClass2 a1 = new MyClass2();
+MyClass2 a2 = new MyClass2(8, 2.71828, ""$"");
+MyClass2 a3 = new MyClass2(8, 2.71828);
+MyClass2 a4 = new MyClass2(true);
+return (a1, a2, a3, a4);
+", NullString, @"Error 0009 in line 8 at position 22: a static class cannot be derived
+Error 2024 in line 16 at position 18: cannot create an instance of the static type ""MyClass2""
+Error 2024 in line 17 at position 18: cannot create an instance of the static type ""MyClass2""
+Error 2024 in line 18 at position 18: cannot create an instance of the static type ""MyClass2""
+Error 2024 in line 19 at position 18: cannot create an instance of the static type ""MyClass2""
+Error 4000 in line 16 at position 26: internal compiler error #4
+Error 4000 in line 17 at position 26: internal compiler error #4
+Error 4000 in line 18 at position 26: internal compiler error #4
+Error 4000 in line 19 at position 26: internal compiler error #4
+Error 4001 in line 20 at position 8: the identifier ""a1"" is not defined in this location
+Error 4001 in line 20 at position 12: the identifier ""a2"" is not defined in this location
+Error 4001 in line 20 at position 16: the identifier ""a3"" is not defined in this location
+Error 4001 in line 20 at position 20: the identifier ""a4"" is not defined in this location
+")]
+	[DataRow(@"Class MyClass
+{
+	static Class N
+	{
+		MyClass S = new MyClass();
+	}
+	int a = 5;
+	real b = 3.14159;
+	string c = ""A"";
+}
+return (MyClass.N.S);
+", @"new MyClass(5, 3.14159, ""A"")", "Ошибок нет")]
+	[DataRow(@"Class MyClass2 : MyClass
+{
+	string c = ""A"";
+
+	Constructor(bool bool)
+	{
+		if (bool)
+			a = 12;
+	}
+}
+
+Class MyClass
+{
+	int a = 5;
+	real b = 3.14159;
+}
+MyClass2 a1 = new MyClass2();
+MyClass2 a2 = new MyClass2(8, 2.71828, ""$"");
+MyClass2 a3 = new MyClass2(8, 2.71828);
+MyClass2 a4 = new MyClass2(true);
+return (a1, a2, a3, a4);
+", @"(new MyClass2(5, 3.14159, ""A""), null, new MyClass2(8, 2.71828, ""A""), new MyClass2(12, 3.14159, ""A""))",
+	@"Error 4060 in line 18 at position 27: the constructor of the type ""MyClass2"" must have from 0 to 2 parameters
+")]
+	[DataRow(@"Class Person
+{
+	private string name;
+	private int age;
+
+	string Function GetName()
+	{
+		return name;
+	}
+
+	int Function GetAge()
+	{
+		return age;
+	}
+}
+
+Person person = new Person(""Alice"", 30);
+return (person.GetName(), person.GetAge());
+", @"(""Alice"", 30)", "Ошибок нет")]
+	[DataRow(@"Class Person
+{
+	private string name;
+	private int age;
+
+	string Function GetName()
+	{
+		return name;
+	}
+
+	string Function GetAge()
+	{
+		return age;
+	}
+}
+
+Person person = new Person(""Alice"", 30);
+return (person.GetName(), person.GetAge());
+", @"(""Alice"", null)", @"Error 402B in line 13 at position 9: incompatibility between the type of the returning value ""int"" and the function return type ""string"" - use an addition of zero-length string for this
+")]
+	[DataRow(@"Class Animal
+{
+	protected string species;
+
+	string Function GetSpecies()
+	{
+		return species;
+	}
+
+	string Function Speak()
+	{
+		return ""Animal sound"";
+	}
+}
+
+Class Dog : Animal
+{
+	Constructor()
+	{
+		species = ""Dog"";
+	}
+
+	string Function Bark()
+	{
+		return ""Woof!"";
+	}
+}
+
+Dog dog = new Dog();
+return (dog.GetSpecies(), dog.Speak(), dog.Bark());
+", @"(""Dog"", ""Animal sound"", ""Woof!"")", "Ошибок нет")]
+	[DataRow(@"Class Vehicle
+{
+	string Function Start()
+	{
+		return ""Vehicle starting"";
+	}
+}
+
+Class Car : Vehicle
+{
+	string Function Start()
+	{
+		return ""Car starting"";
+	}
+}
+
+Vehicle vehicle = new Car();
+return vehicle.Start();
+", "\"Car starting\"", "Ошибок нет")]
+	[DataRow(@"Class Engine
+{
+	string Function Start()
+	{
+		return ""Engine starting"";
+	}
+}
+
+Class Car
+{
+	private Engine engine = new Engine();
+
+	string Function Start()
+	{
+		return engine.Start() + ""\r\nCar is now running"";
+	}
+}
+
+Car car = new Car();
+return car.Start();
+", @"""Engine starting\r\nCar is now running""", "Ошибок нет")]
+	[DataRow(@"Class BaseClass
+{
+	string Function Display()
+	{
+		return ""Display from BaseClass"";
+	}
+
+	string Function Info()
+	{
+		return ""Info from BaseClass"";
+	}
+}
+
+Class DerivedClass : BaseClass
+{
+	string Function Display()
+	{
+		return ""Display from DerivedClass"";
+	}
+
+	new string Function Info()
+	{
+		return ""Info from DerivedClass"";
+	}
+}
+
+BaseClass obj1 = new DerivedClass();
+DerivedClass obj2 = new DerivedClass();
+return (obj1.Display(), obj1.Info(), obj2.Display(), obj2.Info());
+", """("Display from DerivedClass", "Info from BaseClass", "Display from DerivedClass", "Info from DerivedClass")""",
+			"Ошибок нет")]
+	[DataRow(@"abstract Class Animal
+{
+	abstract string Function Speak();
+	string Function Eat()
+	{
+		return ""Animal is eating"";
+	}
+}
+
+Class Dog : Animal
+{
+	string Function Speak()
+	{
+		return ""Woof"";
+	}
+
+	string Function Eat()
+	{
+		return ""Dog is eating"";
+	}
+}
+
+Class Cat : Animal
+{
+	string Function Speak()
+	{
+		return ""Meow"";
+	}
+
+	// Не переопределяем метод Eat, используем базовую реализацию
+}
+
+Animal myDog = new Dog();
+Animal myCat = new Cat();
+return (myDog.Speak(), myDog.Eat(), myCat.Speak(), myCat.Eat());
+", """("Woof", "Dog is eating", "Meow", "Animal is eating")""", "Ошибок нет")]
+	[DataRow(@"abstract Class Animal
+{
+	abstract string Function Speak();
+	string Function Eat()
+	{
+		return ""Animal is eating"";
+	}
+}
+
+Class Dog : Animal
+{
+	string Function Speak()
+	{
+		return ""Woof"";
+	}
+
+	string Function Eat()
+	{
+		return ""Dog is eating"";
+	}
+}
+
+Class Cat : Animal
+{
+	string Function Speak()
+	{
+		return ""Meow"";
+	}
+
+	list() string Function Eat()
+	{
+		return ""Cat is eating"";
+	}
+}
+
+Animal myDog = new Dog();
+Animal myCat = new Cat();
+return (myDog.Speak(), myDog.Eat(), myCat.Speak(), myCat.Eat());
+", """("Woof", "Dog is eating", "Meow", "Animal is eating")""", "Warning 8008 in line 30 at position 1: the method \"Eat\"" +
+			" has the same parameter types as its base method with the same name but it also" +
+			" has the other significant differences such as the access modifier or the return type," +
+			" so it cannot override that base method and creates a new one;" +
+			" if this is intentional, add the \"new\" keyword, otherwise fix the differences\r\n")]
+	[DataRow(@"abstract Class Animal
+{
+	abstract string Function Speak();
+	string Function Eat()
+	{
+		return ""Animal is eating"";
+	}
+}
+
+sealed Class Cat : Animal
+{
+	string Function Speak()
+	{
+		return ""Meow"";
+	}
+
+	list() string Function Eat()
+	{
+		return ""Cat is eating"";
+	}
+}
+
+Animal myCat = new Cat();
+return (myCat.Speak(), myCat.Eat());
+", """("Meow", "Animal is eating")""", "Warning 8008 in line 17 at position 1: the method \"Eat\"" +
+			" has the same parameter types as its base method with the same name but it also" +
+			" has the other significant differences such as the access modifier or the return type," +
+			" so it cannot override that base method and creates a new one;" +
+			" if this is intentional, add the \"new\" keyword, otherwise fix the differences\r\n")]
+	[DataRow(@"Class Cat : int
+{
+	string Function Speak()
+	{
+		return ""Meow"";
+	}
+
+	list() string Function Eat()
+	{
+		return ""Cat is eating"";
+	}
+}
+
+Animal myCat = new Cat();
+return (myCat.Speak(), myCat.Eat());
+", NullString, @"Error 2015 in line 1 at position 12: expected: non-sealed class or interface
+Error 2008 in line 14 at position 7: expected: end of the line
+Error 2007 in line 14 at position 7: unrecognized construction
+Error 4001 in line 15 at position 8: the identifier ""myCat"" is not defined in this location
+Error 4001 in line 15 at position 23: the identifier ""myCat"" is not defined in this location
+")]
+	[DataRow(@"Class Cat : long int
+{
+	string Function Speak()
+	{
+		return ""Meow"";
+	}
+
+	list() string Function Eat()
+	{
+		return ""Cat is eating"";
+	}
+}
+
+Animal myCat = new Cat();
+return (myCat.Speak(), myCat.Eat());
+", NullString, @"Error 2015 in line 1 at position 12: expected: non-sealed class or interface
+Error 2008 in line 14 at position 7: expected: end of the line
+Error 2007 in line 14 at position 7: unrecognized construction
+Error 4001 in line 15 at position 8: the identifier ""myCat"" is not defined in this location
+Error 4001 in line 15 at position 23: the identifier ""myCat"" is not defined in this location
+")]
+	[DataRow(@"Class Cat : System.RedStarLinqExtras
+{
+	string Function Speak()
+	{
+		return ""Meow"";
+	}
+
+	list() string Function Eat()
+	{
+		return ""Cat is eating"";
+	}
+}
+
+Animal myCat = new Cat();
+return (myCat.Speak(), myCat.Eat());
+", NullString, @"Error 2015 in line 1 at position 19: expected: non-sealed class or interface
+Error 2008 in line 14 at position 7: expected: end of the line
+Error 2007 in line 14 at position 7: unrecognized construction
+Error 4001 in line 15 at position 8: the identifier ""myCat"" is not defined in this location
+Error 4001 in line 15 at position 23: the identifier ""myCat"" is not defined in this location
+")]
+	[DataRow(@"Class Cat : System.Func[int]
+{
+	string Function Speak()
+	{
+		return ""Meow"";
+	}
+
+	list() string Function Eat()
+	{
+		return ""Cat is eating"";
+	}
+}
+
+Animal myCat = new Cat();
+return (myCat.Speak(), myCat.Eat());
+", NullString, @"Error 2015 in line 1 at position 19: expected: non-sealed class or interface
+Error 2008 in line 14 at position 7: expected: end of the line
+Error 2007 in line 14 at position 7: unrecognized construction
+Error 4001 in line 15 at position 8: the identifier ""myCat"" is not defined in this location
+Error 4001 in line 15 at position 23: the identifier ""myCat"" is not defined in this location
+")]
+	[DataRow(@"Class MyClass
+{
+	abstract string Function Go();
+}
+", NullString, @"Error 400A in line 3 at position 10: the abstract members can be located only inside the abstract classes
+")]
+	[DataRow(@"null Function F(ref int n)
+{
+	n++;
+}
+int a = 5;
+F(ref a);
+F(ref a);
+F(ref a);
+return a;
+", "8", "Ошибок нет")]
+	[DataRow(@"null Function F(ref int n)
+{
+	n++;
+}
+int a = 5;
+F(a);
+F(a);
+F(a);
+return a;
+", NullString, @"Wreck 9013 in line 6 at position 2: this parameter must pass with the ""ref"" keyword
+")]
+	[DataRow(@"Class Person
+{
+	string Name { get, private set };
+}
+var p = new Person();
+p.Name = ""Alice"";
+return p;
+", "new Person(null)", @"Error 4039 in line 6 at position 2: the property ""Person.Name"" cannot be set from here
+")]
+	[DataRow(@"Class Config
+{
+	int Timeout { get, init };
+}
+var c = new Config[100]();
+c.Timeout = 200;
+return c;
+", "new Config(100)", @"Error 403A in line 6 at position 2: the property ""Config.Timeout"" is declared with ""init"" modifier so it can be set only in the initializer or constructor
+")]
+	[DataRow(@"Class Config
+{
+	int Timeout { get, init };
+}
+var c = new Config[100]();
+return c;
+", "new Config(100)", "Ошибок нет")]
+	[DataRow(@"Class Config
+{
+	int Timeout { get, init };
+}
+var c = new Config[""100""]();
+return c;
+", NullString, @"Error 4014 in line 5 at position 19: cannot convert from the type ""string"" to the type ""int""
+")]
+	[DataRow(@"Class Secret
+{
+	string Code { get, private init };
+}
+var s = new Secret[""AAA""]();
+return s;
+", NullString, @"Error 403F in line 5 at position 19: redundant property initializer - this class does not have so many open settable properties
+")]
+	[DataRow(@"Class Item
+{
+	string Label { get, init, set };
+}
+", NullString, @"Error 2008 in line 3 at position 25: expected: }
+")]
+	[DataRow(@"Class Record
+{
+	required string Title { get, init };
+}
+var r = new Record();
+return r;
+", NullString, @"Error 403C in line 5 at position 18: you must set the required properties - it is done with the square brackets
+")]
+	[DataRow(@"Class Outer
+{
+	Inner Nested { get, init };
+}
+
+Class Inner
+{
+	required int Value { get, init };
+}
+var o = new Outer[new Inner()]();
+return o;
+", "new Outer(null)", @"Error 403C in line 10 at position 27: you must set the required properties - it is done with the square brackets
+")]
+	[DataRow(@"Class Outer
+{
+	Inner Nested { get, init };
+}
+
+Class Inner
+{
+	required int Value { get, init };
+}
+var o = new Outer[new Inner[123]()]();
+return o;
+", "new Outer(new Inner(123))", "Ошибок нет")]
+	[DataRow(@"Class Record
+{
+	required string Title { get, init };
+	required string Data { get, init };
+}
+var r = new Record[""MyRecord""]();
+return r;
+", NullString, @"Error 403D in line 6 at position 29: the required property ""Data"" must be set during the construction
+")]
+	[DataRow(@"Class User
+{
+	required string Name { get, init };
+	required int Age { get, init };
+	string Email { get, init }; // не required
+}
+var user = new User[""Alice""]();
+return user;
+", NullString, @"Error 403D in line 7 at position 27: the required property ""Age"" must be set during the construction
+")]
+	[DataRow(@"Class User
+{
+	required string Name { get, init };
+	int Age { get, init };
+	string Email { get, init }; // не required
+}
+var user = new User[""Alice"", 25, ""admin@example.com""]();
+return user;
+", @"new User(""Alice"", 25, ""admin@example.com"")", "Ошибок нет")]
+	[DataRow(@"Class Product
+{
+	string Id { get, init };
+	real Price { get, init };
+}
+var p = new Product[""P123"", 10.5, ""Electronics""]();
+return p;
+", NullString, @"Error 403F in line 6 at position 34: redundant property initializer - this class does not have so many open settable properties
+")]
+	[DataRow(@"Class Settings
+{
+	bool IsActive { get, init };
+	int Timeout { get, init };
+}
+var settings = new Settings[true, 30]();
+settings.IsActive = false;
+return settings;
+", "new Settings(true, 30)", @"Error 403A in line 7 at position 9: the property ""Settings.IsActive"" is declared with ""init"" modifier so it can be set only in the initializer or constructor
+")]
+	[DataRow(@"Class Account
+{
+	string Username { get, private set };
+	real Balance { get, init };
+	bool IsLocked { get, set }; // публичный set
+}
+var acc = new Account[""user1"", 100.0]();
+return acc;
+", NullString, @"Error 4014 in line 7 at position 22: cannot convert from the type ""string"" to the type ""real""
+")]
+	[DataRow(@"Class Company
+{
+	required string Name { get, init };
+	Address Location { get, init };
+}
+
+Class Address
+{
+	required string City { get, init };
+	required string Street { get, init };
+}
+
+// Код, вызывающий ошибку:
+var company = new Company[""Acme"", new Address[""New York""]()]();
+return company;
+", @"new Company(""Acme"", null)", @"Error 403D in line 14 at position 56: the required property ""Street"" must be set during the construction
+")]
+	[DataRow(@"Class Batch
+{
+	() int Items { get, init };
+	string Status { get, init };
+}
+var batch = new Batch[(1, 2, 3), ""Pending""]();
+return batch;
+", @"new Batch((1, 2, 3), ""Pending"")", "Ошибок нет")]
+	[DataRow(@"Class Person
+{
+	string Name { get, private set };
+}
+Person p = new();
+p.Name = ""Alice"";
+return p;
+", "new Person(null)", @"Error 4039 in line 6 at position 2: the property ""Person.Name"" cannot be set from here
+")]
+	[DataRow(@"Class Config
+{
+	int Timeout { get, init };
+}
+Config[100] c = new();
+c.Timeout = 200;
+return c;
+", "new Config(100)", @"Error 403A in line 6 at position 2: the property ""Config.Timeout"" is declared with ""init"" modifier so it can be set only in the initializer or constructor
+")]
+	[DataRow(@"Class Config
+{
+	int Timeout { get, init };
+}
+Config[100] c = new();
+return c;
+", "new Config(100)", "Ошибок нет")]
+	[DataRow(@"Class Config
+{
+	int Timeout { get, init };
+}
+Config[""100""] c = new();
+return c;
+", NullString, @"Error 4014 in line 5 at position 7: cannot convert from the type ""string"" to the type ""int""
+")]
+	[DataRow(@"Class Secret
+{
+	string Code { get, private init };
+}
+Secret[""AAA""] s = new();
+return s;
+", NullString, @"Error 403F in line 5 at position 7: redundant property initializer - this class does not have so many open settable properties
+")]
+	[DataRow(@"Class Record
+{
+	required string Title { get, init };
+}
+Record r = new();
+return r;
+", NullString, @"Error 403C in line 5 at position 14: you must set the required properties - it is done with the square brackets
+")]
+	[DataRow(@"Class Outer
+{
+	Inner Nested { get, init };
+}
+
+Class Inner
+{
+	required int Value { get, init };
+}
+Outer[new Inner()] o = new();
+return o;
+", "new Outer(null)", @"Error 403C in line 10 at position 15: you must set the required properties - it is done with the square brackets
+")]
+	[DataRow(@"Class Outer
+{
+	Inner Nested { get, init };
+}
+
+Class Inner
+{
+	required int Value { get, init };
+}
+Outer[new Inner[123]()] o = new();
+return o;
+", "new Outer(new Inner(123))", "Ошибок нет")]
+	[DataRow(@"Class Record
+{
+	required string Title { get, init };
+	required string Data { get, init };
+}
+Record[""MyRecord""] r = new();
+return r;
+", NullString, @"Error 403D in line 6 at position 17: the required property ""Data"" must be set during the construction
+")]
+	[DataRow(@"Class User
+{
+	required string Name { get, init };
+	required int Age { get, init };
+	string Email { get, init }; // не required
+}
+User[""Alice""] user = new();
+return user;
+", NullString, @"Error 403D in line 7 at position 12: the required property ""Age"" must be set during the construction
+")]
+	[DataRow(@"Class User
+{
+	required string Name { get, init };
+	int Age { get, init };
+	string Email { get, init }; // не required
+}
+User[""Alice"", 25, ""admin@example.com""] user = new();
+return user;
+", @"new User(""Alice"", 25, ""admin@example.com"")", "Ошибок нет")]
+	[DataRow(@"Class Product
+{
+	string Id { get, init };
+	real Price { get, init };
+}
+Product[""P123"", 10.5, ""Electronics""] p = new();
+return p;
+", NullString, @"Error 403F in line 6 at position 22: redundant property initializer - this class does not have so many open settable properties
+")]
+	[DataRow(@"Class Settings
+{
+	bool IsActive { get, init };
+	int Timeout { get, init };
+}
+Settings[true, 30] settings = new();
+settings.IsActive = false;
+return settings;
+", "new Settings(true, 30)", @"Error 403A in line 7 at position 9: the property ""Settings.IsActive"" is declared with ""init"" modifier so it can be set only in the initializer or constructor
+")]
+	[DataRow(@"Class Account
+{
+	string Username { get, private set };
+	real Balance { get, init };
+	bool IsLocked { get, set }; // публичный set
+}
+Account[""user1"", 100.0] acc = new();
+return acc;
+", NullString, @"Error 4014 in line 7 at position 8: cannot convert from the type ""string"" to the type ""real""
+")]
+	[DataRow(@"Class Company
+{
+	required string Name { get, init };
+	Address Location { get, init };
+}
+
+Class Address
+{
+	required string City { get, init };
+	required string Street { get, init };
+}
+Company[""Acme"", new Address[""New York""]()] company = new();
+return company;
+", @"new Company(""Acme"", null)", @"Error 403D in line 12 at position 38: the required property ""Street"" must be set during the construction
+")]
+	[DataRow(@"Class Batch
+{
+	() int Items { get, init };
+	string Status { get, init };
+}
+Batch[(1, 2, 3), ""Pending""] batch = new();
+return batch;
+", @"new Batch((1, 2, 3), ""Pending"")", "Ошибок нет")]
+	[DataRow(@"Class Person
+{
+	required int Age { get, init };
+	required string Name { get, init };
+
+	Constructor(string name)
+	{
+		Name = name;
+	}
+}
+var p = new Person[30](""Alice"");
+return p;
+", @"new Person(30, ""Alice"")", "Ошибок нет")]
+	[DataRow(@"Class Person
+{
+	required int Age { get, init };
+	required string Name { get, init };
+
+	Constructor(string name)
+	{
+		Name = name;
+	}
+}
+var p = new Person(""Bob"");
+return p;
+", NullString, @"Error 403C in line 11 at position 18: you must set the required properties - it is done with the square brackets
+")]
+	[DataRow(@"Class Secret
+{
+	bool IsActive { get, init };
+	string Code { get, private init };
+
+	Constructor(string code)
+	{
+		Code = code;
+		IsActive = true;
+	}
+}
+var s1 = new Secret(""123"");
+var s2 = new Secret[true, ""789""](""456"");
+var s3 = new Secret[false](""abc"");
+return (s1, s2, s3);
+", @"(new Secret(true, ""123""), null, new Secret(false, ""abc""))", @"Error 403F in line 13 at position 26: redundant property initializer - this class does not have so many open settable properties
+")]
+	[DataRow(@"Class Person
+{
+	Constructor(string name)
+	{
+		Name = name;
+	}
+
+	required int Age { get, init };
+	required string Name { get, init };
+}
+var p = new Person[30](""Alice"");
+return p;
+", @"new Person(30, ""Alice"")", "Ошибок нет")]
+	[DataRow(@"Class Product
+{
+	required real Price { get, init };
+	required string Id { get, init };
+	string Category { get, set };
+
+	Constructor()
+	{
+	}
+
+	Constructor(string id)
+	{
+		Id = id;
+	}
+}
+var p1 = new Product[10.5](""P123"");
+var p2 = new Product(""P456"");
+var p3 = new Product[20, ""P789"", ""Books""]();
+return (p1, p2, p3);
+", @"(new Product(10.5, ""P123"", null), null, new Product(20, ""P789"", ""Books""))", @"Error 403C in line 17 at position 20: you must set the required properties - it is done with the square brackets
+")]
+	[DataRow(@"Class Product
+{
+	required real Price { get, init };
+	required string Id { get, init };
+	string Category { get, set };
+
+	Constructor()
+	{
+	}
+
+	Constructor(string id)
+	{
+		Id = id;
+	}
+}
+Product[10.5] p1 = new(""P123"");
+Product p2 = new(""P456"");
+Product[20, ""P789"", ""Books""] p3 = new();
+return (p1, p2, p3);
+", @"(new Product(10.5, ""P123"", null), null, new Product(20, ""P789"", ""Books""))", @"Error 403C in line 17 at position 16: you must set the required properties - it is done with the square brackets
+")]
+	[DataRow(@"Class Parent
+{
+	protected string Secret { get, private init };
+}
+
+Class Child : Parent
+{
+	Constructor()
+	{
+		Secret = ""child-secret"";
+	}
+}
+", NullString, @"Error 4039 in line 10 at position 2: the property ""Parent.Secret"" cannot be set from here
+")]
+	[DataRow(@"Class MyClass
+{
+	protected string Secret { get, private init };
+
+	null Function Set(string value)
+	{
+		Secret = value;
+	}
+}
+", NullString, @"Error 403A in line 7 at position 2: the property ""MyClass.Secret"" is declared with ""init"" modifier so it can be set only in the initializer or constructor
+")]
+	[DataRow(@"Class Parent
+{
+	protected string Secret { get, init };
+}
+
+Class Child : Parent
+{
+	null Function Set(string value)
+	{
+		Secret = ""child-secret"";
+	}
+}
+", NullString, @"Error 403A in line 10 at position 2: the property ""Parent.Secret"" is declared with ""init"" modifier so it can be set only in the initializer or constructor
+")]
+	[DataRow(@"Class Parent
+{
+	string Secret { get } = ""parent-secret"";
+}
+
+Class Child : Parent
+{
+	null Function Set(string value)
+	{
+		Secret = ""child-secret"";
+	}
+}
+return new Parent().Secret;
+", @"""parent-secret""", @"Error 4070 in line 10 at position 2: the property ""Parent.Secret"" is get-only and cannot be set
+")]
+	[DataRow(@"Class MyClass
+{
+	string Secret { get } = ""my-secret"";
+
+	Constructor()
+	{
+	}
+
+	Constructor(string secret)
+	{
+		Secret = secret;
+	}
+}
+return (new MyClass().Secret, new MyClass(""override-secret"").Secret);
+", @"(""my-secret"", ""my-secret"")", @"Error 4070 in line 11 at position 2: the property ""MyClass.Secret"" is get-only and cannot be set
+")]
+	[DataRow(@"const [typename, (abstract Class)] BaseStack = new(var T:
+{
+	required typename T2 { get, init };
+
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+", NullString, "Ошибок нет")]
+	[DataRow(@"const [typename, (abstract Class)] BaseStack = new [typename, (abstract Class)](var T:
+{
+	required typename T2 { get, init };
+
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+", NullString, "Ошибок нет")]
+	[DataRow(@"const var BaseStack = new [typename, (abstract Class)](var T:
+{
+	required typename T2 { get, init };
+
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+", NullString, "Ошибок нет")]
+	[DataRow(@"const [typename T, (abstract Class)] BaseStack = (var T:
+{
+	required typename T2 { get, init };
+
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+", NullString, "Ошибок нет")]
+	[DataRow(@"const [typename T, (abstract Class)] BaseStack = new(var T:
+{
+	required typename T2 { get, init };
+
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+", NullString, "Ошибок нет")]
+	[DataRow(@"const var BaseStack = new [typename T, (abstract Class)](var T:
+{
+	required typename T2 { get, init };
+
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+", NullString, "Ошибок нет")]
+	[DataRow(@"const [typename T, (abstract Class)] BaseStack = new [typename T, (abstract Class)](var T:
+{
+	required typename T2 { get, init };
+
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+", NullString, "Ошибок нет")]
+	[DataRow(@"abstract Class BaseStack
+{
+	required typename T { get, init };
+
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+}
+
+const [typename T, (Class : BaseStack[T])] Stack = new(
+{
+	private () T list = new(32);
+
+	T Function Peek()
+	{
+		return list[^1];
+	}
+
+	IO T Function Pop
+	{
+		return list.GetAndRemove(list.Length - 1);
+	}
+
+	null Function Push(T item)
+	{
+		list.Add(item);
+	}
+});
+
+BaseStack[int] intStack = new Stack[int]();
+intStack.Push(5);
+intStack.Push(10);
+var x = (intStack.Pop(), intStack.Peek());
+BaseStack[string] stringStack = new Stack[string]();
+stringStack.Push(""A"");
+stringStack.Push(""B"");
+var y = (stringStack.Pop(), stringStack.Peek());
+return (x, y);
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"const [typename T, (abstract Class)] BaseStack = new(
+{
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+
+{
+	const [typename T, (Class : BaseStack[T])] Stack = new(
+	{
+		private () T list = new(32);
+	
+		T Function Peek()
+		{
+			return list[^1];
+		}
+	
+		IO T Function Pop
+		{
+			return list.GetAndRemove(list.Length - 1);
+		}
+	
+		null Function Push(T item)
+		{
+			list.Add(item);
+		}
+	});
+	
+	BaseStack[int] intStack = new Stack[int]();
+	intStack.Push(5);
+	intStack.Push(10);
+	var x = (intStack.Pop(), intStack.Peek());
+	BaseStack[string] stringStack = new Stack[string]();
+	stringStack.Push(""A"");
+	stringStack.Push(""B"");
+	var y = (stringStack.Pop(), stringStack.Peek());
+	return (x, y);
+}
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"const [typename T, (abstract Class)] BaseStack = new(
+{
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+
+const [typename T2, (Class : BaseStack[T2])] Stack = new(
+{
+	private () T2 list = new(32);
+
+	T2 Function Peek()
+	{
+		return list[^1];
+	}
+
+	IO T2 Function Pop
+	{
+		return list.GetAndRemove(list.Length - 1);
+	}
+
+	null Function Push(T2 item)
+	{
+		list.Add(item);
+	}
+});
+
+BaseStack[int] intStack = new Stack[int]();
+intStack.Push(5);
+intStack.Push(10);
+var x = (intStack.Pop(), intStack.Peek());
+BaseStack[string] stringStack = new Stack[string]();
+stringStack.Push(""A"");
+stringStack.Push(""B"");
+var y = (stringStack.Pop(), stringStack.Peek());
+return (x, y);
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"abstract Class BaseStack
+{
+	required typename T { get, init };
+
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+}
+
+const var Stack = new [typename T, (Class : BaseStack[T])](
+{
+	private () T list = new(32);
+
+	T Function Peek()
+	{
+		return list[^1];
+	}
+
+	IO T Function Pop
+	{
+		return list.GetAndRemove(list.Length - 1);
+	}
+
+	null Function Push(T item)
+	{
+		list.Add(item);
+	}
+});
+
+BaseStack[int] intStack = new Stack[int]();
+intStack.Push(5);
+intStack.Push(10);
+var x = (intStack.Pop(), intStack.Peek());
+BaseStack[string] stringStack = new Stack[string]();
+stringStack.Push(""A"");
+stringStack.Push(""B"");
+var y = (stringStack.Pop(), stringStack.Peek());
+return (x, y);
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"const var BaseStack = new [typename T, (abstract Class)](
+{
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+
+{
+	const var Stack = new [typename T, (Class : BaseStack[T])](
+	{
+		private () T list = new(32);
+	
+		T Function Peek()
+		{
+			return list[^1];
+		}
+	
+		IO T Function Pop
+		{
+			return list.GetAndRemove(list.Length - 1);
+		}
+	
+		null Function Push(T item)
+		{
+			list.Add(item);
+		}
+	});
+	
+	BaseStack[int] intStack = new Stack[int]();
+	intStack.Push(5);
+	intStack.Push(10);
+	var x = (intStack.Pop(), intStack.Peek());
+	BaseStack[string] stringStack = new Stack[string]();
+	stringStack.Push(""A"");
+	stringStack.Push(""B"");
+	var y = (stringStack.Pop(), stringStack.Peek());
+	return (x, y);
+}
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"const var BaseStack = new [typename T, (abstract Class)](
+{
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+
+const var Stack = new [typename T2, (Class : BaseStack[T2])](
+{
+	private () T2 list = new(32);
+
+	T2 Function Peek()
+	{
+		return list[^1];
+	}
+
+	IO T2 Function Pop
+	{
+		return list.GetAndRemove(list.Length - 1);
+	}
+
+	null Function Push(T2 item)
+	{
+		list.Add(item);
+	}
+});
+
+BaseStack[int] intStack = new Stack[int]();
+intStack.Push(5);
+intStack.Push(10);
+var x = (intStack.Pop(), intStack.Peek());
+BaseStack[string] stringStack = new Stack[string]();
+stringStack.Push(""A"");
+stringStack.Push(""B"");
+var y = (stringStack.Pop(), stringStack.Peek());
+return (x, y);
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"abstract Class BaseStack
+{
+	required typename T { get, init };
+
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+}
+
+const [typename T, (Class : BaseStack[T])] Stack = new [typename T, (Class : BaseStack[T])](
+{
+	private () T list = new(32);
+
+	T Function Peek()
+	{
+		return list[^1];
+	}
+
+	IO T Function Pop
+	{
+		return list.GetAndRemove(list.Length - 1);
+	}
+
+	null Function Push(T item)
+	{
+		list.Add(item);
+	}
+});
+
+BaseStack[int] intStack = new Stack[int]();
+intStack.Push(5);
+intStack.Push(10);
+var x = (intStack.Pop(), intStack.Peek());
+BaseStack[string] stringStack = new Stack[string]();
+stringStack.Push(""A"");
+stringStack.Push(""B"");
+var y = (stringStack.Pop(), stringStack.Peek());
+return (x, y);
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"const [typename T, (abstract Class)] BaseStack = new [typename T, (abstract Class)](
+{
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+
+{
+	const [typename T, (Class : BaseStack[T])] Stack = new [typename T, (Class : BaseStack[T])](
+	{
+		private () T list = new(32);
+	
+		T Function Peek()
+		{
+			return list[^1];
+		}
+	
+		IO T Function Pop
+		{
+			return list.GetAndRemove(list.Length - 1);
+		}
+	
+		null Function Push(T item)
+		{
+			list.Add(item);
+		}
+	});
+	
+	BaseStack[int] intStack = new Stack[int]();
+	intStack.Push(5);
+	intStack.Push(10);
+	var x = (intStack.Pop(), intStack.Peek());
+	BaseStack[string] stringStack = new Stack[string]();
+	stringStack.Push(""A"");
+	stringStack.Push(""B"");
+	var y = (stringStack.Pop(), stringStack.Peek());
+	return (x, y);
+}
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"const [typename T, (abstract Class)] BaseStack = new [typename T, (abstract Class)](
+{
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+
+const [typename T2, (Class : BaseStack[T2])] Stack = new [typename T2, (Class : BaseStack[T2])](
+{
+	private () T2 list = new(32);
+
+	T2 Function Peek()
+	{
+		return list[^1];
+	}
+
+	IO T2 Function Pop
+	{
+		return list.GetAndRemove(list.Length - 1);
+	}
+
+	null Function Push(T2 item)
+	{
+		list.Add(item);
+	}
+});
+
+BaseStack[int] intStack = new Stack[int]();
+intStack.Push(5);
+intStack.Push(10);
+var x = (intStack.Pop(), intStack.Peek());
+BaseStack[string] stringStack = new Stack[string]();
+stringStack.Push(""A"");
+stringStack.Push(""B"");
+var y = (stringStack.Pop(), stringStack.Peek());
+return (x, y);
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"const [typename T, (abstract Class)] BaseStack = new(
+{
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+
+const [typename T, (Class : BaseStack[T])] Stack = new(
+{
+	private () T list = new(32);
+
+	T Function Peek()
+	{
+		return list[^1];
+	}
+
+	IO T Function Pop
+	{
+		return list.GetAndRemove(list.Length - 1);
+	}
+
+	null Function Push(T item)
+	{
+		list.Add(item);
+	}
+});
+
+BaseStack[int] intStack = new Stack[int]();
+intStack.Push(5);
+intStack.Push(10);
+var x = (intStack.Pop(), intStack.Peek());
+BaseStack[string] stringStack = new Stack[string]();
+stringStack.Push(""A"");
+stringStack.Push(""B"");
+var y = (stringStack.Pop(), stringStack.Peek());
+return (x, y);
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"const var BaseStack = new [typename T, (abstract Class)](
+{
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+
+const var Stack = new [typename T, (Class : BaseStack[T])](
+{
+	private () T list = new(32);
+
+	T Function Peek()
+	{
+		return list[^1];
+	}
+
+	IO T Function Pop
+	{
+		return list.GetAndRemove(list.Length - 1);
+	}
+
+	null Function Push(T item)
+	{
+		list.Add(item);
+	}
+});
+
+BaseStack[int] intStack = new Stack[int]();
+intStack.Push(5);
+intStack.Push(10);
+var x = (intStack.Pop(), intStack.Peek());
+BaseStack[string] stringStack = new Stack[string]();
+stringStack.Push(""A"");
+stringStack.Push(""B"");
+var y = (stringStack.Pop(), stringStack.Peek());
+return (x, y);
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"const [typename T, (abstract Class)] BaseStack = new [typename T, (abstract Class)](
+{
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+
+const [typename T, (Class : BaseStack[T])] Stack = new [typename T, (Class : BaseStack[T])](
+{
+	private () T list = new(32);
+
+	T Function Peek()
+	{
+		return list[^1];
+	}
+
+	IO T Function Pop
+	{
+		return list.GetAndRemove(list.Length - 1);
+	}
+
+	null Function Push(T item)
+	{
+		list.Add(item);
+	}
+});
+
+BaseStack[int] intStack = new Stack[int]();
+intStack.Push(5);
+intStack.Push(10);
+var x = (intStack.Pop(), intStack.Peek());
+BaseStack[string] stringStack = new Stack[string]();
+stringStack.Push(""A"");
+stringStack.Push(""B"");
+var y = (stringStack.Pop(), stringStack.Peek());
+return (x, y);
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"const [(typename T1, typename T2), (Class)] Pair = new(
+{
+	T1 First { get, set };
+	T2 Second { get, set };
+
+	Constructor(T1 first, T2 second)
+	{
+		First = first;
+		Second = second;
+	}
+});
+
+var pair = new Pair[int, string](100, ""Status"");
+return (pair, pair.First, pair.Second);
+", @"(new Pair(100, ""Status""), 100, ""Status"")", "Ошибок нет")]
+	[DataRow(@"const var Pair = new [(typename T1, typename T2), (Class)](
+{
+	T1 First { get, set };
+	T2 Second { get, set };
+
+	Constructor(T1 first, T2 second)
+	{
+		First = first;
+		Second = second;
+	}
+});
+
+var pair = new Pair[int, string](100, ""Status"");
+return (pair, pair.First, pair.Second);
+", @"(new Pair(100, ""Status""), 100, ""Status"")", "Ошибок нет")]
+	[DataRow(@"const [(typename T1, typename T2), (Class)] Pair = new [(typename T1, typename T2), (Class)](
+{
+	T1 First { get, set };
+	T2 Second { get, set };
+
+	Constructor(T1 first, T2 second)
+	{
+		First = first;
+		Second = second;
+	}
+});
+
+var pair = new Pair[int, string](100, ""Status"");
+return (pair, pair.First, pair.Second);
+", @"(new Pair(100, ""Status""), 100, ""Status"")", "Ошибок нет")]
+	[DataRow(@"using System;
+const [(typename T1, typename T2), (Class)] Pair = new(
+{
+	T1 First { get, set };
+	T2 Second { get, set };
+	() (T1, T2) List { get, set };
+
+	Constructor(T1 first, T2 second, () (T1, T2) list)
+	{
+		First = first;
+		Second = second;
+		List = list;
+	}
+});
+
+var pair = new Pair[int, string](100, ""Status"", ((5, ""A""), (10, ""B""), (15, ""C"")));
+var x = pair.First + "": "" + pair.Second + "" - ""
+x += string.Join("", "", RedStarLinq.Convert(pair.List, x => x[1] + "", "" + x[2]))
+var pair2 = new Pair[string, string](""Name"", ""Status"", ((""A"", ""X""), (""B"", ""Y""), (""C"", ""Z"")));
+var y = pair2.First + "": "" + pair2.Second + "" - ""
+y += string.Join("", "", RedStarLinq.Convert(pair2.List, x => x[1] + "", "" + x[2]))
+var pair3 = new Pair[int, int](100, 255, ((5, 8), (10, 16), (15, 24)));
+var z = pair3.First + "": "" + pair3.Second + "" - ""
+z += string.Join("", "", RedStarLinq.Convert(pair3.List, x => x[1] + "", "" + x[2]))
+return (x, y, z);
+", @"(""100: Status - 5, A, 10, B, 15, C"", ""Name: Status - A, X, B, Y, C, Z"", ""100: 255 - 5, 8, 10, 16, 15, 24"")", "Ошибок нет")]
+	[DataRow(@"using System;
+const var Pair = new [(typename T1, typename T2), (Class)](
+{
+	T1 First { get, set };
+	T2 Second { get, set };
+	() (T1, T2) List { get, set };
+
+	Constructor(T1 first, T2 second, () (T1, T2) list)
+	{
+		First = first;
+		Second = second;
+		List = list;
+	}
+});
+
+var pair = new Pair[int, string](100, ""Status"", ((5, ""A""), (10, ""B""), (15, ""C"")));
+var x = pair.First + "": "" + pair.Second + "" - ""
+x += string.Join("", "", RedStarLinq.Convert(pair.List, x => x[1] + "", "" + x[2]))
+var pair2 = new Pair[string, string](""Name"", ""Status"", ((""A"", ""X""), (""B"", ""Y""), (""C"", ""Z"")));
+var y = pair2.First + "": "" + pair2.Second + "" - ""
+y += string.Join("", "", RedStarLinq.Convert(pair2.List, x => x[1] + "", "" + x[2]))
+var pair3 = new Pair[int, int](100, 255, ((5, 8), (10, 16), (15, 24)));
+var z = pair3.First + "": "" + pair3.Second + "" - ""
+z += string.Join("", "", RedStarLinq.Convert(pair3.List, x => x[1] + "", "" + x[2]))
+return (x, y, z);
+", @"(""100: Status - 5, A, 10, B, 15, C"", ""Name: Status - A, X, B, Y, C, Z"", ""100: 255 - 5, 8, 10, 16, 15, 24"")", "Ошибок нет")]
+	[DataRow(@"using System;
+const [(typename T1, typename T2), (Class)] Pair = new [(typename T1, typename T2), (Class)](
+{
+	T1 First { get, set };
+	T2 Second { get, set };
+	() (T1, T2) List { get, set };
+
+	Constructor(T1 first, T2 second, () (T1, T2) list)
+	{
+		First = first;
+		Second = second;
+		List = list;
+	}
+});
+
+var pair = new Pair[int, string](100, ""Status"", ((5, ""A""), (10, ""B""), (15, ""C"")));
+var x = pair.First + "": "" + pair.Second + "" - ""
+x += string.Join("", "", RedStarLinq.Convert(pair.List, x => x[1] + "", "" + x[2]))
+var pair2 = new Pair[string, string](""Name"", ""Status"", ((""A"", ""X""), (""B"", ""Y""), (""C"", ""Z"")));
+var y = pair2.First + "": "" + pair2.Second + "" - ""
+y += string.Join("", "", RedStarLinq.Convert(pair2.List, x => x[1] + "", "" + x[2]))
+var pair3 = new Pair[int, int](100, 255, ((5, 8), (10, 16), (15, 24)));
+var z = pair3.First + "": "" + pair3.Second + "" - ""
+z += string.Join("", "", RedStarLinq.Convert(pair3.List, x => x[1] + "", "" + x[2]))
+return (x, y, z);
+", @"(""100: Status - 5, A, 10, B, 15, C"", ""Name: Status - A, X, B, Y, C, Z"", ""100: 255 - 5, 8, 10, 16, 15, 24"")", "Ошибок нет")]
+	[DataRow(@"const BaseStack = new [typename T, (abstract Class)](var T:
+{
+	required typename T2 { get, init };
+
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+", NullString, "Ошибок нет")]
+	[DataRow(@"const Dic = new [typename T, int](5);
+return Dic[real];
+", "5", "Ошибок нет")]
+	[DataRow(@"abstract Class BaseStack
+{
+	required typename T { get, init };
+
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+}
+
+const Stack = new [typename T, (Class : BaseStack[T])](
+{
+	private () T list = new(32);
+
+	T Function Peek()
+	{
+		return list[^1];
+	}
+
+	IO T Function Pop
+	{
+		return list.GetAndRemove(list.Length - 1);
+	}
+
+	null Function Push(T item)
+	{
+		list.Add(item);
+	}
+});
+
+BaseStack[int] intStack = new Stack[int]();
+intStack.Push(5);
+intStack.Push(10);
+var x = (intStack.Pop(), intStack.Peek());
+BaseStack[string] stringStack = new Stack[string]();
+stringStack.Push(""A"");
+stringStack.Push(""B"");
+var y = (stringStack.Pop(), stringStack.Peek());
+return (x, y);
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"const BaseStack = new [typename T, (abstract Class)](
+{
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+
+{
+	const Stack = new [typename T, (Class : BaseStack[T])](
+	{
+		private () T list = new(32);
+	
+		T Function Peek()
+		{
+			return list[^1];
+		}
+	
+		IO T Function Pop
+		{
+			return list.GetAndRemove(list.Length - 1);
+		}
+	
+		null Function Push(T item)
+		{
+			list.Add(item);
+		}
+	});
+	
+	BaseStack[int] intStack = new Stack[int]();
+	intStack.Push(5);
+	intStack.Push(10);
+	var x = (intStack.Pop(), intStack.Peek());
+	BaseStack[string] stringStack = new Stack[string]();
+	stringStack.Push(""A"");
+	stringStack.Push(""B"");
+	var y = (stringStack.Pop(), stringStack.Peek());
+	return (x, y);
+}
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
+	[DataRow(@"const BaseStack = new [typename T, (abstract Class)](
+{
+	abstract T Function Peek();
+	abstract T Function Pop();
+	abstract null Function Push(T item);
+});
+
+const Stack = new [typename T2, (Class : BaseStack[T2])](
+{
+	private () T2 list = new(32);
+
+	T2 Function Peek()
+	{
+		return list[^1];
+	}
+
+	IO T2 Function Pop
+	{
+		return list.GetAndRemove(list.Length - 1);
+	}
+
+	null Function Push(T2 item)
+	{
+		list.Add(item);
+	}
+});
+
+BaseStack[int] intStack = new Stack[int]();
+intStack.Push(5);
+intStack.Push(10);
+var x = (intStack.Pop(), intStack.Peek());
+BaseStack[string] stringStack = new Stack[string]();
+stringStack.Push(""A"");
+stringStack.Push(""B"");
+var y = (stringStack.Pop(), stringStack.Peek());
+return (x, y);
+", @"((10, 5), (""B"", ""A""))", "Ошибок нет")]
 	[DataRow(@"var x = 5
 return ++x
 ", "5", "Error 2039 in line 2 at position 7: the prefix increment/decrement operators (\"++x\") were removed from Unvariable"

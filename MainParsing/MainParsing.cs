@@ -789,7 +789,7 @@ public partial class MainParsing : LexemStream
 				t.ReturnNStarType = NStarType;
 				t.Location = _TBStack[_Stackpos]
 					= new(nameof(Function), [new(name, localStart, blocksToJump[blocksToJumpPos].End, container),
-					treeBranch ?? TreeBranch.DoNotAdd()], container);
+					treeBranch ?? TreeBranch.DoNotAdd()]);
 				BuiltInMemberCollections.UserDefinedMethods[container2][name][index] = t;
 				return;
 			}
@@ -798,7 +798,7 @@ public partial class MainParsing : LexemStream
 				new("type", blocksToJump[blocksToJumpPos].Start, blocksToJump[blocksToJumpPos].End, container)
 				{
 					Extra = NullType
-				}], container);
+				}]);
 		}
 	}
 
@@ -812,6 +812,7 @@ public partial class MainParsing : LexemStream
 		if (success && (BuiltInMemberCollections.UserDefinedMethods[blocksToJump[blocksToJumpPos].Container]
 			[blocksToJump[blocksToJumpPos].Name][0].Attributes & FunctionAttributes.New) == FunctionAttributes.Abstract)
 		{
+			ioContexts.RemoveAt(^1);
 			SkipSemicolonsAndNewLines();
 			blocksToJumpPos++;
 			return EndWithAdding(true);
@@ -2552,6 +2553,7 @@ public partial class MainParsing : LexemStream
 		if (pos + 1 < end && IsLexemOther(pos + 1, OpeningRound))
 		{
 			pos += 2;
+			SkipSemicolonsAndNewLines();
 			return IncreaseStack(nameof(DictionaryExpr), currentTask: nameof(AssignedExpr3),
 				pos_: pos, applyPos: true, applyCurrentTask: true, applyCurrentErl: true);
 		}
@@ -2626,6 +2628,7 @@ public partial class MainParsing : LexemStream
 		{
 			_TBStack[_Stackpos]?.Add(treeBranch);
 			pos++;
+			SkipSemicolonsAndNewLines();
 			return IncreaseStack(LambdaExpr, currentTask: nameof(DictionaryExpr3), pos_: pos,
 				applyPos: true, applyCurrentTask: true, applyCurrentErl: true);
 		}
@@ -2640,6 +2643,7 @@ public partial class MainParsing : LexemStream
 		}
 		_TBStack[_Stackpos]?.Add(treeBranch);
 		pos++;
+		SkipSemicolonsAndNewLines();
 		if (ValidateDictionaryVar())
 			return true;
 		return IncreaseStack(LambdaExpr, currentTask: nameof(DictionaryExpr2), pos_: pos,
@@ -3198,6 +3202,7 @@ public partial class MainParsing : LexemStream
 		{
 			constant.NStarType = DictionaryNStarType;
 			UserDefinedConstants[targetBranch[1].Container][targetBranch[1].Name] = constant;
+			SkipSemicolonsAndNewLines();
 			return IncreaseStack(nameof(DictionaryExpr), currentTask: nameof(HypernameCall), pos_: pos, applyPos: true,
 				applyCurrentTask: true, applyCurrentErl: success);
 		}
@@ -3832,7 +3837,7 @@ public partial class MainParsing : LexemStream
 			outerResult = TypeSingularTuple(NStarType);
 			return false;
 		}
-		else if (!WrongType(container, s, joinedNamespace, ref netType, out NStarType, out outerResult))
+		else if (WrongType(container, s, joinedNamespace, ref netType, out NStarType, out outerResult))
 			return false;
 		if (pos >= end)
 		{
@@ -3849,7 +3854,7 @@ public partial class MainParsing : LexemStream
 		{
 			if (s != nameof(Dictionary<,>))
 			{
-				outerResult = _SuccessStack[_Stackpos] = false;
+				outerResult = Default();
 				return false;
 			}
 			NStarType = NullType;
@@ -4310,10 +4315,12 @@ public partial class MainParsing : LexemStream
 		{
 			netType = typeof(Dictionary<,>);
 			NStarType = (DictionaryBlockStack, NoBranches);
+			outerResult = false;
+			return false;
 		}
 		_PosStack[_Stackpos] = ++pos;
 		outerResult = false;
-		return false;
+		return true;
 	}
 
 	private bool TypeList()

@@ -3,8 +3,8 @@ global using NStar.Mpir;
 global using System;
 global using System.Diagnostics;
 global using System.Drawing;
-global using System.Numerics;
 global using static System.Math;
+global using Complex = RedStarMath.Complex;
 
 namespace Unvariable.NStar;
 

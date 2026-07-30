@@ -192,7 +192,8 @@ public static class MemberChecks
 			return false;
 		}
 		constant = new(TypeMappingBack(netProperty.FieldType, netType.GetGenericArguments(), container.ExtraTypes),
-			ConstantAttributes.None, new(netProperty.GetValue(null)?.ToString() ?? NullString, 0, []));
+			ConstantAttributes.None,
+			new("#value", 0, []) { Extra = netProperty.GetValue(null)?.ToNString() ?? NullString });
 		return true;
 	}
 
@@ -746,8 +747,20 @@ public static class MemberChecks
 			ExtendedMethodParameters parameters = [.. Parameters.Convert(x =>
 				new ExtendedMethodParameter(x.Type, x.Name, x.Attributes, x.DefaultValue))];
 			var constructorParameterTypes = parameters.ToList(x => x.Type);
+			var typeParameters = container.ExtraTypes.ConvertAndJoin(x => x.Value.Length == 0 ? [x.Value] : x.Value.Elements)
+				.ConvertAndJoin(x =>
+			{
+				if (x.Name == "Hypername" && x.Length == 1)
+					x = x[0];
+				if (x.Length == 0 && x.Name == "type" && x.Extra is NStarType NStarType)
+					return new[] { NStarType };
+				else
+					return [];
+			});
 			var patterns = GetNStarReplacementPatterns(restrictions.ToList(x => x.Name),
-				callParameterTypes, constructorParameterTypes)
+				restrictions.Convert(x => BasicTypeToExtendedType(x.Name, [])).Take(typeParameters.Length())
+				.Concat(callParameterTypes),
+				typeParameters.Concat(constructorParameterTypes))
 				.AddRange(GetNStarReplacementPatterns(restrictions.ToList(x => x.Name),
 				constructorParameterTypes, callParameterTypes));
 			for (var j = 0; j < patterns.Length; j++)

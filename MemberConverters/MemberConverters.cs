@@ -14,7 +14,8 @@ namespace Unvariable.NStar;
 
 public static class MemberConverters
 {
-	public static String FunctionMapping(String function, List<NStarType> parameterTypes, List<String>? parameters)
+	public static String FunctionMapping(String function, List<NStarType> parameterTypes, List<String>? parameters,
+		String? typeParametersCache)
 	{
 		var result = function.ToString() switch
 		{
@@ -24,9 +25,17 @@ public static class MemberConverters
 			"Ceil" => "(int)" + nameof(Ceiling),
 			nameof(Ceiling) => [],
 			"Chain" => ((String)nameof(NStarUtilityFunctions)).Add('.').AddRange(nameof(Chain)),
+			nameof(BitConverter.DoubleToInt64Bits) => [],
+			nameof(BitConverter.DoubleToUInt64Bits) => [],
 			nameof(RedStarLinq.Fill) => ((String)nameof(RedStarLinq)).Add('.').AddRange(nameof(RedStarLinq.Fill)),
 			"FillList" => [],
 			nameof(Floor) => "(int)" + nameof(Floor),
+			nameof(BitConverter.HalfToInt16Bits) => [],
+			nameof(BitConverter.HalfToUInt16Bits) => [],
+			nameof(BitConverter.Int16BitsToHalf) => [],
+			nameof(BitConverter.Int32BitsToSingle) => [],
+			nameof(BitConverter.Int64BitsToDouble) => [],
+			"IntBitsToReal" => nameof(BitConverter.Int64BitsToDouble),
 			"IntRandom" => nameof(IntRandomNumber),
 			nameof(IntRandomNumber) => [],
 			"IntToReal" => "(double)",
@@ -44,10 +53,38 @@ public static class MemberConverters
 			nameof(File.ReadAllLines) => nameof(File.ReadAllLinesAsync),
 			nameof(File.ReadAllText) => nameof(File.ReadAllTextAsync),
 			nameof(File.ReadLines) => nameof(File.ReadLinesAsync),
+			"RealToIntBits" => nameof(BitConverter.DoubleToInt64Bits),
+			"RealToUnsignedIntBits" => nameof(BitConverter.DoubleToUInt64Bits),
 			nameof(Round) => "(int)" + nameof(Round),
-			nameof(ToString) => [],
+			nameof(BitConverter.SingleToInt32Bits) => [],
+			nameof(BitConverter.SingleToUInt32Bits) => [],
+			"ToBool" => nameof(BitConverter.ToBoolean),
+			nameof(BitConverter.ToBoolean) => [],
+			nameof(BitConverter.ToDouble) => [],
+			nameof(BitConverter.ToHalf) => [],
+			"ToInt" => nameof(BitConverter.ToInt32),
+			nameof(BitConverter.ToInt128) => [],
+			nameof(BitConverter.ToInt16) => [],
+			nameof(BitConverter.ToInt32) => [],
+			nameof(BitConverter.ToInt64) => [],
+			"ToLongInt" => nameof(BitConverter.ToInt64),
+			"ToReal" => nameof(BitConverter.ToDouble),
+			"ToShortInt" => nameof(BitConverter.ToInt16),
+			nameof(BitConverter.ToSingle) => [],
+			nameof(ToString) => nameof(RedStarLinq.ToNString),
+			nameof(BitConverter.ToUInt128) => [],
+			nameof(BitConverter.ToUInt16) => [],
+			nameof(BitConverter.ToUInt32) => [],
+			nameof(BitConverter.ToUInt64) => [],
 			"ToUnsafeString" => nameof(ToString),
+			"ToUnsignedInt" => nameof(BitConverter.ToUInt32),
+			"ToUnsignedLongInt" => nameof(BitConverter.ToUInt64),
+			"ToUnsignedShortInt" => nameof(BitConverter.ToUInt16),
 			nameof(Truncate) => "(int)" + nameof(Truncate),
+			nameof(BitConverter.UInt16BitsToHalf) => [],
+			nameof(BitConverter.UInt32BitsToSingle) => [],
+			nameof(BitConverter.UInt64BitsToDouble) => [],
+			"UnsignedIntBitsToReal" => nameof(BitConverter.UInt64BitsToDouble),
 			nameof(File.WriteAllBytes) => nameof(File.WriteAllBytesAsync),
 			nameof(File.WriteAllLines) => nameof(File.WriteAllLinesAsync),
 			nameof(File.WriteAllText) => nameof(File.WriteAllTextAsync),
@@ -55,6 +92,8 @@ public static class MemberConverters
 		};
 		if (parameters is null)
 			return result;
+		if (typeParametersCache is not null)
+			result.AddRange(typeParametersCache);
 		result.Add('(');
 		if (function.AsSpan() is nameof(parameters.RemoveAt)
 			or nameof(parameters.RemoveEnd) or nameof(parameters.Reverse) && parameters.Length >= 1

@@ -34,6 +34,8 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Net;
+using System.Net.Sockets;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -80,6 +82,8 @@ public static class BuiltInMemberCollections
 	private const string SystemIFloatNumber = "System.IFloatNumber";
 	private const string SystemINumber = "System.INumber";
 	private const string SystemIO = "System.IO";
+	private const string SystemNet = "System.Net";
+	private const string SystemText = "System.Text";
 	private const string SystemThreading = "System.Threading";
 	private const string SystemUnsafe = "System.Unsafe";
 	private static readonly List<String> NoExtraTypes = [];
@@ -137,9 +141,9 @@ public static class BuiltInMemberCollections
 	/// </summary>
 	public static TypeSortedList<TypeVariables> Variables { get; } = [];
 
-	public static SortedSet<String> Namespaces { get; } = new(SystemName, SystemCollections, SystemThreading);
+	public static SortedSet<String> Namespaces { get; } = new(SystemName, SystemCollections, SystemText, SystemThreading);
 
-	public static SortedSet<String> IONamespaces { get; } = new(SystemGUI, SystemIO);
+	public static SortedSet<String> IONamespaces { get; } = new(SystemGUI, SystemIO, SystemNet);
 
 	public static G.HashSet<String> ImportedNamespaces { get; } = [];
 
@@ -157,7 +161,7 @@ public static class BuiltInMemberCollections
 		{ nameof(DateTime), typeof(DateTime) }, { nameof(TimeSpan), typeof(TimeSpan) },
 		{ UnsignedLongIntTypeName, typeof(long) }, { RealTypeName, typeof(double) },
 		{ LongLongTypeName, typeof(MpzT) }, { UnsignedLongLongTypeName, typeof(MpuT) },
-		{ DecimalTypeName, typeof(decimal) }, { ComplexTypeName, typeof(Complex) },
+		{ DecimalTypeName, typeof(decimal) }, { ComplexTypeName, typeof(RedStarMath.Complex) },
 		{ RecursiveTypeName, typeof(Type) }, { StringTypeName, typeof(String) },
 		{ "index", typeof(Index) }, { "range", typeof(Range) },
 		{ "nint", typeof(nint) }, { "list", typeof(List<>) }, { "dynamic", typeof(void) }, { "var", typeof(void) },
@@ -176,6 +180,7 @@ public static class BuiltInMemberCollections
 		{ (SystemName, nameof(ArgumentNullException)), typeof(ArgumentNullException) },
 		{ (SystemName, nameof(ArgumentOutOfRangeException)), typeof(ArgumentOutOfRangeException) },
 		{ (SystemName, nameof(ArithmeticException)), typeof(ArithmeticException) },
+		{ (SystemName, nameof(BitConverter)), typeof(BitConverter) },
 		{ (SystemName, nameof(Convert)), typeof(Convert) },
 		{ (SystemName, nameof(DateTimeKind)), typeof(DateTimeKind) },
 		{ (SystemName, nameof(DayOfWeek)), typeof(DayOfWeek) },
@@ -193,6 +198,7 @@ public static class BuiltInMemberCollections
 		{ (SystemName, nameof(InvalidOperationException)), typeof(InvalidOperationException) },
 		{ (SystemName, nameof(ISignedNumber<>)), typeof(ISignedNumber<>) },
 		{ (SystemName, nameof(IUnsignedNumber<>)), typeof(IUnsignedNumber<>) },
+		{ (SystemName, nameof(RedStarMath.Math)), typeof(RedStarMath.Math) },
 		{ (SystemName, nameof(NotImplementedException)), typeof(NotImplementedException) },
 		{ (SystemName, nameof(NotSupportedException)), typeof(NotSupportedException) },
 		{ (SystemName, nameof(NullReferenceException)), typeof(NullReferenceException) },
@@ -210,7 +216,9 @@ public static class BuiltInMemberCollections
 		{ (SystemName, nameof(Span<>)), typeof(Span<>) },
 		{ (SystemName, nameof(SystemException)), typeof(SystemException) },
 		{ (SystemCollections, nameof(Chain)), typeof(Chain) },
+		{ (SystemCollections, nameof(Dictionary<,>)), typeof(Dictionary<,>) },
 		{ (SystemCollections, nameof(G.KeyNotFoundException)), typeof(G.KeyNotFoundException) },
+		{ (SystemCollections, nameof(ListHashSet<>)), typeof(ListHashSet<>) },
 		{ (SystemCollections, nameof(Slice<>)), typeof(Slice<>) },
 		{ (SystemCollections, nameof(ValueNotFoundException)), typeof(ValueNotFoundException) },
 		{ (SystemGlobalization, nameof(IFormatProvider)), typeof(IFormatProvider) },
@@ -222,6 +230,17 @@ public static class BuiltInMemberCollections
 		{ (SystemIO, nameof(FileNotFoundException)), typeof(FileNotFoundException) },
 		{ (SystemIO, nameof(IOException)), typeof(IOException) },
 		{ (SystemIO, nameof(PathTooLongException)), typeof(PathTooLongException) },
+		{ (SystemNet, nameof(SocketException)), typeof(SocketException) },
+		{ (SystemNet, nameof(WebException)), typeof(WebException) },
+		{ (SystemText, nameof(ASCIIEncoding)), typeof(ASCIIEncoding) },
+		{ (SystemText, nameof(CodePagesEncodingProvider)), typeof(CodePagesEncodingProvider) },
+		{ (SystemText, nameof(DecoderFallbackException)), typeof(DecoderFallbackException) },
+		{ (SystemText, nameof(EncoderFallbackException)), typeof(EncoderFallbackException) },
+		{ (SystemText, nameof(Encoding)), typeof(Encoding) },
+		{ (SystemText, nameof(UnicodeEncoding)), typeof(UnicodeEncoding) },
+		{ (SystemText, nameof(UTF32Encoding)), typeof(UTF32Encoding) },
+		{ (SystemText, nameof(UTF7Encoding)), typeof(UTF7Encoding) },
+		{ (SystemText, nameof(UTF8Encoding)), typeof(UTF8Encoding) },
 		{ (SystemThreading, nameof(CancellationToken)), typeof(CancellationToken) },
 		{ (SystemThreading, nameof(CancellationTokenSource)), typeof(CancellationTokenSource) },
 		{ (SystemThreading, nameof(Parallel)), typeof(Parallel) },
@@ -233,8 +252,12 @@ public static class BuiltInMemberCollections
 		{ (SystemThreading, nameof(ValueTaskAwaiter<>)), typeof(ValueTaskAwaiter<>) },
 		{ (SystemUnsafe, "EmptyTask"), typeof(Task) },
 		{ (SystemUnsafe, nameof(FuncDictionary<,>)), typeof(FuncDictionary<,>) },
+		{ (SystemUnsafe, "#Half#"), typeof(Half) },
+		{ (SystemUnsafe, "#Int128#"), typeof(Int128) },
 		{ (SystemUnsafe, nameof(Memory<>)), typeof(Memory<>) },
 		{ (SystemUnsafe, nameof(ReadOnlyMemory<>)), typeof(ReadOnlyMemory<>) },
+		{ (SystemUnsafe, "#Single#"), typeof(float) },
+		{ (SystemUnsafe, "#UInt128#"), typeof(UInt128) },
 		{ (SystemUnsafe, "UnsafeString"), typeof(string) },
 		{ (SystemUnsafe, "ValueEmptyTask"), typeof(ValueTask) },
 	};
@@ -254,7 +277,6 @@ public static class BuiltInMemberCollections
 		{ (SystemCollections, nameof(BaseSumList<,>)), typeof(BaseSumList<int, SumList>) },
 		{ (SystemCollections, nameof(Buffer)), typeof(Buffer<>) },
 		{ (SystemCollections, nameof(Comparer<>)), typeof(Comparer<>) },
-		{ (SystemCollections, nameof(Dictionary<,>)), typeof(Dictionary<,>) },
 		{ (SystemCollections, nameof(EComparer<>)), typeof(EComparer<>) },
 		{ (SystemCollections, nameof(Extents)), typeof(Extents) },
 		{ (SystemCollections, nameof(FastDelHashSet<>)), typeof(FastDelHashSet<>) },
@@ -263,7 +285,6 @@ public static class BuiltInMemberCollections
 		{ (SystemCollections, nameof(G.LinkedListNode<>)), typeof(G.LinkedListNode<>) },
 		{ (SystemCollections, nameof(LimitedQueue<>)), typeof(LimitedQueue<>) },
 		{ (SystemCollections, nameof(ListEComparer<>)), typeof(ListEComparer<>) },
-		{ (SystemCollections, nameof(ListHashSet<>)), typeof(ListHashSet<>) },
 		{ (SystemCollections, nameof(ListOfBigSums)), typeof(ListOfBigSums) },
 		{ (SystemCollections, nameof(Mirror<,>)), typeof(Mirror<,>) },
 		{ (SystemCollections, nameof(ParallelHashSet<>)), typeof(ParallelHashSet<>) },
@@ -356,6 +377,12 @@ public static class BuiltInMemberCollections
 		{ (SystemIO, nameof(Path)), typeof(Path) },
 		{ (SystemIO, nameof(Stream)), typeof(Stream) },
 		{ (SystemIO, nameof(UnixFileMode)), typeof(UnixFileMode) },
+		{ (SystemNet, nameof(AddressFamily)), typeof(AddressFamily) },
+		{ (SystemNet, nameof(IPAddress)), typeof(IPAddress) },
+		{ (SystemNet, nameof(IPEndPoint)), typeof(IPEndPoint) },
+		{ (SystemNet, nameof(NetworkStream)), typeof(NetworkStream) },
+		{ (SystemNet, nameof(TcpClient)), typeof(TcpClient) },
+		{ (SystemNet, nameof(TcpListener)), typeof(TcpListener) },
 	};
 
 	/// <summary>
@@ -951,7 +978,7 @@ public static class BuiltInMemberCollections
 	/// </summary>
 	public static List<NStarType> ImplicitConversionsFromAnything { get; } = [(GetPrimitiveBlockStack(ObjectTypeName), NoBranches), (GetPrimitiveBlockStack(NullString), NoBranches), GetListType(GetPrimitiveType("[this]"))];
 
-	public static G.SortedSet<String> NotImplementedNamespaces { get; } = ["System.Diagnostics", "System.Globalization", "System.Runtime", "System.Text"];
+	public static G.SortedSet<String> NotImplementedNamespaces { get; } = ["System.Diagnostics", "System.Globalization", "System.Runtime"];
 
 	/// <summary>
 	/// Sorted by Namespace, also contains UseInstead.
@@ -975,7 +1002,7 @@ public static class BuiltInMemberCollections
 		"System.EnterpriseServices", "System.IdentityModel",
 		"System.IO.Compression", "System.IO.IsolatedStorage", "System.IO.Log", "System.IO.MemoryMappedFiles",
 		"System.IO.Packaging", "System.IO.Pipes", "System.IO.Ports",
-		"System.Management", "System.Media", "System.Messaging", "System.Net", "System.Numerics",
+		"System.Management", "System.Media", "System.Messaging", "System.Numerics",
 		"System.Printing", "System.Reflection", "System.Resources",
 		"System.Runtime.Caching", "System.Runtime.CompilerServices", "System.Runtime.ConstrainedExecution",
 		"System.Runtime.DesignerServices", "System.Runtime.ExceptionServices", "System.Runtime.Hosting",

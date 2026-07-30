@@ -112,12 +112,7 @@ public class LexemStream
 		else if (IsCurrentLexemKeyword(nameof(Namespace)))
 			Namespace();
 		else if (IsLexemKeyword(pos, [nameof(Class), nameof(BlockType.Struct), nameof(BlockType.Interface), "Megaclass"]))
-		{
-			GenerateMessage(0x901B, pos, true);
-			if (wreckOccurred)
-				return;
 			Class();
-		}
 		else if (IsCurrentLexemKeyword(nameof(Enum)))
 			Enum();
 		else if (IsCurrentLexemKeyword(nameof(Function)))
@@ -942,7 +937,8 @@ public class LexemStream
 		action();
 		while (IsLexemOtherNoEnd("\r\n"))
 			pos++;
-		pos++;
+		if (!IsCurrentLexemOther("}"))
+			pos++;
 	}
 
 	private void ChangeNameAndGenerateError(ushort code, out String name, params dynamic[] parameters)

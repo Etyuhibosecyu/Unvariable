@@ -327,7 +327,7 @@ public static class Messages
 			0x9019 => $"the IO type \"{parameters[0]}\" cannot be used outside of the IO context",
 			0x901A => "the assignment to the expression, other than the declaration or the single variable,"
 				+ " cannot be used outside of the IO context",
-			0x901B => "the classes and structs are not present in Unvariable, use records or tuples instead",
+			0x901B => "either condition without the core or \"else\" without the \"if\" detected",
 			0x901C => $"the method \"{parameters[0]}\" cannot be used outside of the IO context",
 			0x901D => "multiple actions per line are forbidden",
 			0x901E => "the IO context can be introduced only inside the IO function",
@@ -335,7 +335,6 @@ public static class Messages
 			0x9020 => "only one nesting style is allowed without blocks: either a pure depth chain"
 				+ " (nested if/loop/...) or a linear else-if chain - mixing them requires { }",
 			0x9021 => "nested control flow without an enclosing block is not allowed. Add { } around the outer statement",
-			0x9022 => "either condition without the core or \"else\" without the \"if\" detected",
 			0xF000 => "compilation failed because of internal compiler error",
 			0xF010 => $"the NuGet package {parameters[0]} does not exist (see under the \"Settings\" button)",
 			0xF011 => $"the NuGet package {parameters[0]} has the wrong signature (see under the \"Settings\" button)",
